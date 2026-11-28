@@ -7,6 +7,7 @@ import Stage from "./Stage";
 import PhoneShell from "./PhoneShell";
 import ConfirmDialog from "./ConfirmDialog";
 import ServicePicker from "./ServicePicker";
+import FirstRunGuide, { GuideAuto } from "./FirstRunGuide";
 import { isCuratedId } from "@/lib/curatedIds";
 import { trackEvent } from "@/lib/events";
 import { SERVICE_LABEL, type Service } from "@/lib/services";
@@ -34,6 +35,7 @@ export default function Library() {
   const [modal, setModal] = useState<Modal>(null);
   /** Set when someone arrives from an invitation to a particular ride: after they choose a music service, that ride opens. */
   const [forRide, setForRide] = useState<string | null>(null);
+  const [replay, setReplay] = useState(false);
   useEffect(() => { const r = new URLSearchParams(window.location.search).get("ride"); setForRide(r && isCuratedId(r) ? r : null); }, []);
 
   const refresh = useCallback(async () => {
@@ -91,8 +93,10 @@ export default function Library() {
     service === null || changing
       ? <ServicePicker value={service} intro={service === null} note={service === null && forRide ? "Your ride is ready. Choose your music service and it opens." : undefined}
         onChange={(sv) => { if (forRide) { window.location.href = `/ride/${forRide}`; return; } setService(sv); setChanging(false); refresh(); }} />
-      : <button onClick={() => setChanging(true)} className="flex h-[36px] items-center gap-2 text-[14px] font-light text-mist">Music: <span className="text-ice">{SERVICE_LABEL[service]}</span> <span className="underline underline-offset-4">Change</span></button>
+      : <div className="flex flex-wrap items-center gap-x-5"><button onClick={() => setChanging(true)} className="flex h-[36px] items-center gap-2 text-[14px] font-light text-mist">Music: <span className="text-ice">{SERVICE_LABEL[service]}</span> <span className="underline underline-offset-4">Change</span></button>
+        <button onClick={() => setReplay(true)} className="flex h-[36px] items-center text-[14px] font-light text-mist underline underline-offset-4">How it works</button></div>
   );
+  const guide = (<><GuideAuto page="library" ready={status === "ok" && service !== null && !forRide} />{replay && <FirstRunGuide onClose={() => setReplay(false)} />}</>);
 
   const [hint, setHint] = useState(false);
   useEffect(() => {
@@ -146,6 +150,7 @@ export default function Library() {
         )}
         <p className="pt-3 text-center text-[12px] font-light text-mist">{admin === true && <>Build rides and plan music on a computer.<br /></>}{status === "ok" ? "Database connected" : status === "loading" ? "Loading…" : status === "off" ? "Presets only" : "Database error"}</p>
         {dialog}
+      {guide}
       </PhoneShell>
     );
   }
@@ -192,6 +197,7 @@ export default function Library() {
 
       {dialog}
       {modal && <JsonModal modal={modal} onClose={() => setModal(null)} onSaved={() => { setModal(null); refresh(); }} canSave={status === "ok"} />}
+      {guide}
     </Stage>
   );
 }

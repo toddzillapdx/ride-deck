@@ -4,6 +4,7 @@ import { loadRide } from "@/lib/client";
 import { trackEvent } from "@/lib/events";
 import type { Ride } from "@/lib/engine";
 import RidePlayer from "./RidePlayer";
+import { GuideAuto } from "./FirstRunGuide";
 import { isCuratedId } from "@/lib/curatedIds";
 
 export default function RideLoader({ id }: { id: string }) {
@@ -24,7 +25,7 @@ export default function RideLoader({ id }: { id: string }) {
     })();
   }, [id]);
 
-  if (ride) return <RidePlayer ride={ride} />;
+  if (ride) return <><RidePlayer ride={ride} /><GuideAuto page="ride" /></>;
   return (
     <div className="fixed inset-0 flex flex-col items-center justify-center gap-6 bg-ground p-6 text-center">
       <span className="text-[24px] font-light text-ink">{error ?? "Loading ride…"}</span>
