@@ -1,8 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { GUIDE_STEPS, hasSeenGuide, markGuideSeen, shouldAutoShow, type GuideStep } from "@/lib/firstRun";
-import { useAdmin } from "@/lib/useAdmin";
+import { GUIDE_STEPS, guideForced, hasSeenGuide, markGuideSeen, shouldAutoShow, type GuideStep } from "@/lib/firstRun";
 
 const chip = "flex h-[44px] items-center justify-center rounded-full px-5 text-[14px] font-medium";
 
@@ -54,8 +53,7 @@ export default function FirstRunGuide({ start = 0, onClose }: { start?: number; 
 
 /** Shows the guide by itself, once, to a rider who has not seen it. `page` says where they are, so a rider who arrives straight on a ride starts at "Open the playlist". */
 export function GuideAuto({ page, ready = true }: { page: "library" | "ride"; ready?: boolean }) {
-  const admin = useAdmin();
   const [open, setOpen] = useState<boolean | null>(null);
-  useEffect(() => { if (ready && open === null && shouldAutoShow(hasSeenGuide(), admin)) setOpen(true); }, [ready, admin, open]);
+  useEffect(() => { if (ready && open === null && shouldAutoShow(hasSeenGuide(), guideForced(window.location.search))) setOpen(true); }, [ready, open]);
   return open ? <FirstRunGuide start={page === "ride" ? 1 : 0} onClose={() => setOpen(false)} /> : null;
 }

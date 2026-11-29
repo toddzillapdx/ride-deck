@@ -10,8 +10,9 @@ export const GUIDE_STEPS: GuideStep[] = [
   { title: "Follow the screen", body: "Big targets for cadence and effort, and a warning before every change. When the last song ends, you're done.", visual: "follow" },
 ];
 
-/** Show it on its own only to a rider (never the admin) who has not seen it, once we know who they are. */
-export const shouldAutoShow = (seen: boolean, admin: boolean | null): boolean => admin === false && !seen;
+/** Show it on its own to anyone who has not seen it in this browser (the admin too, so it can be tested). `?guide=1` forces it. */
+export const shouldAutoShow = (seen: boolean, forced = false): boolean => forced || !seen;
+export const guideForced = (search: string): boolean => new URLSearchParams(search).get("guide") === "1";
 
 export function hasSeenGuide(): boolean {
   try { return localStorage.getItem(GUIDE_KEY) === "1"; } catch { return false; }

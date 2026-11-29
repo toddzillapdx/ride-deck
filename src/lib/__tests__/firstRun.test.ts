@@ -1,16 +1,19 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { GUIDE_KEY, GUIDE_STEPS, hasSeenGuide, markGuideSeen, shouldAutoShow } from "../firstRun";
+import { GUIDE_KEY, GUIDE_STEPS, guideForced, hasSeenGuide, markGuideSeen, shouldAutoShow } from "../firstRun";
 
 afterEach(() => vi.unstubAllGlobals());
 
 describe("who sees the first-run guide on its own", () => {
-  it("only a rider who has not seen it", () => {
-    expect(shouldAutoShow(false, false)).toBe(true);
-    expect(shouldAutoShow(true, false)).toBe(false);
+  it("anyone who has not seen it in this browser, the admin included", () => {
+    expect(shouldAutoShow(false)).toBe(true);
+    expect(shouldAutoShow(true)).toBe(false);
   });
-  it("never the admin, and nobody until we know who they are", () => {
-    expect(shouldAutoShow(false, true)).toBe(false);
-    expect(shouldAutoShow(false, null)).toBe(false);
+  it("?guide=1 shows it again even after it was seen", () => {
+    expect(guideForced("?guide=1")).toBe(true);
+    expect(guideForced("?ride=pub-x&guide=1")).toBe(true);
+    expect(guideForced("")).toBe(false);
+    expect(guideForced("?guide=0")).toBe(false);
+    expect(shouldAutoShow(true, true)).toBe(true);
   });
 });
 
