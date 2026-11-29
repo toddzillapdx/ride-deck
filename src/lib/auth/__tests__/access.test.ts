@@ -12,6 +12,7 @@ describe("who sees which page", () => {
     expect(decideAccess("/login", "?next=%2F", false, true)).toEqual({ action: "next" });
     expect(decideAccess("/welcome", "", false, true)).toEqual({ action: "next" });
     expect(decideAccess("/privacy", "", false, true)).toEqual({ action: "next" }); // the privacy note is readable before signing in
+    expect(decideAccess("/terms", "", false, true)).toEqual({ action: "next" });
   });
   it("signed out: everything else goes to sign-in and comes back afterwards", () => {
     expect(decideAccess("/history", "", false, true)).toEqual({ action: "redirect", to: "/login?next=%2Fhistory" });

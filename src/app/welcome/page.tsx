@@ -93,7 +93,7 @@ export default function Welcome() {
         </div>
 
 
-        <p className="m-0 text-center text-[14px] text-mist"><a href="/privacy" className="underline underline-offset-4">Privacy</a></p>
+        <p className="m-0 text-center text-[14px] text-mist"><a href="/privacy" className="underline underline-offset-4">Privacy</a> · <a href="/terms" className="underline underline-offset-4">Terms</a></p>
       </div>
     </main>
   );

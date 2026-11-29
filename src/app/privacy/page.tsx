@@ -43,7 +43,7 @@ export default function Privacy() {
           </section>
         ))}
         <p className="m-0 text-[16px] font-light leading-snug text-mist">Questions? Email <a href="mailto:hello@ridedeck.app" className="text-ice underline underline-offset-4">hello@ridedeck.app</a>.</p>
-        <a href="/" className="self-start text-[14px] text-mist underline underline-offset-4">← Back</a>
+        <p className="m-0 text-[14px] text-mist"><a href="/terms" className="underline underline-offset-4">Terms</a> · <a href="/" className="underline underline-offset-4">Back</a></p>
       </div>
     </main>
   );
