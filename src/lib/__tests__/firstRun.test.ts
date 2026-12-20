@@ -42,3 +42,14 @@ describe("remembering that it was seen", () => {
     expect(() => markGuideSeen()).not.toThrow();
   });
 });
+
+describe("the seen-flag is per account", () => {
+  it("someone else having seen the guide in this browser does not hide it", () => {
+    const store = new Map<string, string>();
+    vi.stubGlobal("localStorage", { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v) });
+    markGuideSeen("admin-id");
+    expect(hasSeenGuide("admin-id")).toBe(true);
+    expect(hasSeenGuide("rider-id")).toBe(false);
+    vi.unstubAllGlobals();
+  });
+});

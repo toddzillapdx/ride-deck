@@ -14,9 +14,11 @@ export const GUIDE_STEPS: GuideStep[] = [
 export const shouldAutoShow = (seen: boolean, forced = false): boolean => forced || !seen;
 export const guideForced = (search: string): boolean => new URLSearchParams(search).get("guide") === "1";
 
-export function hasSeenGuide(): boolean {
-  try { return localStorage.getItem(GUIDE_KEY) === "1"; } catch { return false; }
+/** The seen-flag is kept per account, so a rider who signs in on a browser where someone else (the admin) already saw the guide still gets it. */
+const keyFor = (account?: string | null) => (account ? `${GUIDE_KEY}:${account}` : GUIDE_KEY);
+export function hasSeenGuide(account?: string | null): boolean {
+  try { return localStorage.getItem(keyFor(account)) === "1"; } catch { return false; }
 }
-export function markGuideSeen(): void {
-  try { localStorage.setItem(GUIDE_KEY, "1"); } catch { /* private window: it will show again next time, which is harmless */ }
+export function markGuideSeen(account?: string | null): void {
+  try { localStorage.setItem(keyFor(account), "1"); } catch { /* private window: it will show again next time, which is harmless */ }
 }

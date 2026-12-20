@@ -1,6 +1,8 @@
 "use client";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import { authConfigured } from "@/lib/auth/config";
+import { browserClient } from "@/lib/auth/browser";
 import { GUIDE_STEPS, guideForced, hasSeenGuide, markGuideSeen, shouldAutoShow, type GuideStep } from "@/lib/firstRun";
 
 const chip = "flex h-[44px] items-center justify-center rounded-full px-5 text-[14px] font-medium";
@@ -27,7 +29,8 @@ export default function FirstRunGuide({ start = 0, onClose }: { start?: number; 
   const last = i === GUIDE_STEPS.length - 1;
   const first = i === Math.min(Math.max(start, 0), GUIDE_STEPS.length - 1);
   const s = GUIDE_STEPS[i];
-  const close = () => { markGuideSeen(); onClose(); };
+  const account = useAccountId();
+  const close = () => { if (account !== undefined) markGuideSeen(account); onClose(); };
   if (!mounted) return null;
   return createPortal(
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-ground/90 p-5" role="dialog" aria-modal="true" aria-label="How RideDeck works">
@@ -51,9 +54,21 @@ export default function FirstRunGuide({ start = 0, onClose }: { start?: number; 
   );
 }
 
+/** Who is signed in (their id), null when nobody or accounts are off, and undefined until that is known. */
+function useAccountId(): string | null | undefined {
+  const [id, setId] = useState<string | null | undefined>(undefined);
+  useEffect(() => {
+    const c = authConfigured() ? browserClient() : null;
+    if (!c) { setId(null); return; }
+    c.auth.getUser().then(({ data }) => setId(data.user?.id ?? null)).catch(() => setId(null));
+  }, []);
+  return id;
+}
+
 /** Shows the guide by itself, once, to a rider who has not seen it. `page` says where they are, so a rider who arrives straight on a ride starts at "Open the playlist". */
 export function GuideAuto({ page, ready = true }: { page: "library" | "ride"; ready?: boolean }) {
   const [open, setOpen] = useState<boolean | null>(null);
-  useEffect(() => { if (ready && open === null && shouldAutoShow(hasSeenGuide(), guideForced(window.location.search))) setOpen(true); }, [ready, open]);
+  const account = useAccountId();
+  useEffect(() => { if (ready && account !== undefined && open === null && shouldAutoShow(hasSeenGuide(account), guideForced(window.location.search))) setOpen(true); }, [ready, account, open]);
   return open ? <FirstRunGuide start={page === "ride" ? 1 : 0} onClose={() => setOpen(false)} /> : null;
 }
