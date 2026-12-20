@@ -96,32 +96,36 @@ export interface InviteRide { id: string; title: string }
 export function inviteMessage(site = siteUrl(), ride?: InviteRide | null): InviteMessage {
   const link = ride ? rideInviteLink(ride.id, site) : null;
   const subject = "You're in: welcome to the RideDeck beta";
+  const intro = "RideDeck is a ride coach for your indoor bike. Each ride is timed to a playlist: you play the songs in your own music app, and RideDeck tells you what to do and when. RideDeck itself plays no music.";
+  const gift = ride ? `I put a ride together for you: ${ride.title}.` : "";
+  const steps = [
+    `Open ${link ?? site} on your phone.`,
+    "Enter this email address and tap the button to get an 8-digit code (no password). Type the code in.",
+    ride ? "Choose your music service. RideDeck opens this ride's version for it." : "Choose your music service and pick a ride.",
+    "Tap Start, then Open playlist. It opens in your music app. Don't press play yet.",
+    "Come back to RideDeck. Tap Start ride and press play on the first song at the same moment.",
+  ];
+  const tips = [
+    "Turn shuffle and crossfade off in your music app, so the songs play in order with no overlap.",
+    "Use your headphones' play button: tap Start ride on your phone, then press play on your headphones. It keeps the music and the ride in step.",
+    "In Safari, tap Share, then Add to Home Screen, so RideDeck opens full screen.",
+  ];
+  const ask = "This is a small beta, so I'd love to hear what works and what doesn't. Just reply to this email.";
   const text = [
-    "You're in. Thanks for helping test RideDeck.",
-    "",
-    "RideDeck is a ride coach for your indoor bike. You pick a ride, press play on its playlist in your own music app, and the app tells you what to do and when.",
-    "",
-    ...(ride ? ["I put a ride together for you: " + ride.title + ".", ""] : []),
-    "To start:",
-    `1. Open ${link ?? site} on your phone.`,
-    "2. Tap Sign in and enter this email address. We email you an 8-digit code (no password).",
-    ride ? "3. Choose your music service and tap Start." : "3. Choose your music service, pick a ride and tap Start.",
-    "",
-    "Tip: in Safari tap Share, then Add to Home Screen, so it opens full screen.",
-    "",
-    "This is a small beta, so I'd love to hear what works and what doesn't. Just reply to this email.",
-    "",
-    "Thanks,",
-    "RideDeck",
+    "You're in. Thanks for helping test RideDeck.", "", intro, "", ...(gift ? [gift, ""] : []),
+    "To start:", ...steps.map((t, n) => `${n + 1}. ${t}`), "",
+    "Tips:", ...tips.map((t, n) => `${n + 1}. ${t}`), "",
+    ask, "", "Thanks,", "RideDeck",
   ].join("\n");
   const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
+  const stepHtml = steps.map((t, n) => `<li>${n === 0 ? `Open <a href="${esc(link ?? site)}">${esc(link ?? site)}</a> on your phone.` : esc(t)}</li>`).join("");
   const html = `<div style="font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;font-size:16px;line-height:1.5;color:#10222a;max-width:520px">`
     + `<p><b>You're in.</b> Thanks for helping test RideDeck.</p>`
-    + `<p>RideDeck is a ride coach for your indoor bike. You pick a ride, press play on its playlist in your own music app, and the app tells you what to do and when.</p>`
+    + `<p>${esc(intro)}</p>`
     + (ride ? `<p>I put a ride together for you: <b>${esc(ride.title)}</b>.</p>` : "")
-    + `<p>To start:</p><ol><li>Open <a href="${esc(link ?? site)}">${esc(link ?? site)}</a> on your phone.</li><li>Tap <b>Sign in</b> and enter this email address. We email you an 8-digit code (no password).</li><li>${ride ? "Choose your music service and tap <b>Start</b>." : "Choose your music service, pick a ride and tap <b>Start</b>."}</li></ol>`
-    + `<p style="color:#4b6670">Tip: in Safari tap Share, then Add to Home Screen, so it opens full screen.</p>`
-    + `<p>This is a small beta, so I'd love to hear what works and what doesn't. Just reply to this email.</p><p>Thanks,<br>RideDeck</p></div>`;
+    + `<p><b>To start:</b></p><ol>${stepHtml}</ol>`
+    + `<p><b>Tips:</b></p><ol>${tips.map((t) => `<li>${esc(t)}</li>`).join("")}</ol>`
+    + `<p>${esc(ask)}</p><p>Thanks,<br>RideDeck</p></div>`;
   return { subject, text, html };
 }
 
