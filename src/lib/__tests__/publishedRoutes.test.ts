@@ -3,7 +3,7 @@ import { FakeDb } from "../db/__tests__/fakeDb";
 import { PRESETS } from "../presets";
 import { PRESETS_V2 } from "../presetsV2";
 import { isCuratedId, curatedId, curatedUuid as curatedUuidOf } from "../db/curated";
-import { ACTIVE_SERVICES, SERVICES, isHttpsUrl, linkWarning, missingServices, serviceOfUrl } from "../services";
+import { ACTIVE_SERVICES, SERVICES, isHttpsUrl, linkWarning, linkedServices, missingServices, multiLinkNote, serviceOfUrl } from "../services";
 
 // ---- stand-ins: accounts on, a pretend signed-in person, a pretend admin answer, an in-memory database ----------------------
 const st = { user: { id: "u1", email: "rider@example.com" } as { id: string; email: string } | null, admin: false, fake: new FakeDb() };
@@ -111,38 +111,39 @@ describe("admin management", () => {
     expect((await call("admin/curated/[id]", "DELETE", undefined, { id: DRAFT })).status).toBe(403);
     expect(JSON.stringify([...st.fake.table("curated_rides"), ...st.fake.table("curated_playlists")])).toBe(before);
   });
-  it("the admin sees drafts and what each is missing", async () => {
+  it("the admin sees drafts and which service each is a version for", async () => {
     st.admin = true;
     const { rides } = await (await call("admin/curated", "GET")).json();
     expect(rides).toHaveLength(2);
     const draft = rides.find((r: { id: string }) => r.id === DRAFT);
     expect(draft.status).toBe("draft");
-    expect(draft.missing).toEqual(["amazon"]);
+    expect(draft.missing).toEqual([]);
+    expect(draft.services).toEqual(["spotify"]);
     expect(rides.find((r: { id: string }) => r.id === LIVE).missing).toEqual([]);
   });
-  it("publishing without all three links is refused with a plain message, and nothing changes", async () => {
+  it("publishing with no link at all is refused with a plain message, and nothing changes", async () => {
     st.admin = true;
+    st.fake.tables.set("curated_playlists", st.fake.table("curated_playlists").filter((p) => p.ride_id !== UUID_DRAFT));
     const res = await call("admin/curated/[id]", "PATCH", { status: "published" }, { id: DRAFT });
     expect(res.status).toBe(400);
-    expect((await res.json()).error).toMatch(/Add a playlist link for Amazon Music before publishing/);
+    expect((await res.json()).error).toMatch(/Add a playlist link before publishing/);
     expect(st.fake.table("curated_rides").find((r) => r.id === UUID_DRAFT)!.status).toBe("draft");
   });
-  it("adding the missing link and publishing in one request works (Apple Music is not needed)", async () => {
+  it("a ride with one link publishes: it is that service's version", async () => {
     st.admin = true;
-    const res = await call("admin/curated/[id]", "PATCH", { links: { amazon: URLS.amazon }, status: "published" }, { id: DRAFT });
+    const res = await call("admin/curated/[id]", "PATCH", { links: { apple: URLS.apple }, status: "published" }, { id: DRAFT });
     expect(res.status).toBe(200);
     expect(await res.json()).toMatchObject({ status: "published", missing: [] });
     expect(st.fake.table("curated_playlists").filter((p) => p.ride_id === UUID_DRAFT)).toHaveLength(2);
   });
-  it("a live ride cannot lose the link for a service that is switched on", async () => {
+  it("a live ride keeps at least one link, but extra links can be dropped", async () => {
     st.admin = true;
+    expect((await call("admin/curated/[id]", "PATCH", { links: { apple: "", spotify: "" } }, { id: LIVE })).status).toBe(200);
     const res = await call("admin/curated/[id]", "PATCH", { links: { amazon: "" } }, { id: LIVE });
     expect(res.status).toBe(400);
-    expect((await res.json()).error).toMatch(/A live ride needs a Amazon Music link/);
+    expect((await res.json()).error).toMatch(/A live ride needs a playlist link/);
     expect(st.fake.table("curated_playlists").some((p) => p.ride_id === UUID_LIVE && p.service === "amazon")).toBe(true);
-    // a link can be replaced, and the switched-off service can be dropped
     expect((await call("admin/curated/[id]", "PATCH", { links: { amazon: "https://music.amazon.com/new" } }, { id: LIVE })).status).toBe(200);
-    expect((await call("admin/curated/[id]", "PATCH", { links: { apple: "" } }, { id: LIVE })).status).toBe(200);
   });
   it("a link that is not a full https address is refused before anything is saved", async () => {
     st.admin = true;
@@ -188,11 +189,11 @@ describe("admin management", () => {
     };
     expect((await make(URLS.amazon)).links).toEqual({ amazon: URLS.amazon });
     expect((await make(URLS.spotify)).links).toEqual({ spotify: URLS.spotify });
-    expect((await make(URLS.apple)).links).toEqual({ apple: URLS.apple }); // kept even though Apple is switched off
+    expect((await make(URLS.apple)).links).toEqual({ apple: URLS.apple }); 
     expect((await make("https://example.com/some-playlist")).links).toEqual({}); // not a known service: pasted by hand in the editor
     expect((await make(null)).links).toEqual({});
     const made = await make(URLS.amazon);
-    expect(made.missing).toEqual(["spotify"]); // Spotify is still needed to publish
+    expect(made.missing).toEqual([]); // one link is enough to publish
     expect(st.fake.table("curated_playlists").filter((p) => p.ride_id === curatedUuidOf(made.id) && p.service === "amazon")).toHaveLength(1);
   });
   it("a new version of a published ride starts with its links", async () => {
@@ -218,9 +219,9 @@ describe("the rider's music service", () => {
     b = await (await call("settings", "PUT", { service: null })).json();
     expect(b.service).toBeNull();
   });
-  it("only the switched-on services are accepted", async () => {
+  it("only known services are accepted", async () => {
     expect((await call("settings", "PUT", { service: "tidal" })).status).toBe(400);
-    expect((await call("settings", "PUT", { service: "apple" })).status).toBe(400); // built, but switched off
+    expect((await call("settings", "PUT", { service: "apple" })).status).toBe(200);
     expect((await call("settings", "PUT", {})).status).toBe(400);
   });
 });
@@ -259,12 +260,15 @@ describe("links and services", () => {
     expect(linkWarning("apple", "https://example.com/x")).toMatch(/doesn't look like a Apple Music link/);
     expect(linkWarning("apple", "http://music.apple.com/x")).toMatch(/full https/);
   });
-  it("publishing needs a link for every switched-on service, https only", () => {
-    expect([...ACTIVE_SERVICES]).toEqual(["spotify", "amazon"]);
-    expect(SERVICES).toContain("apple"); // still known, just not required
-    expect(missingServices({})).toEqual(["spotify", "amazon"]);
-    expect(missingServices({ spotify: URLS.spotify, apple: URLS.apple, amazon: "http://x" })).toEqual(["amazon"]);
-    expect(missingServices({ spotify: URLS.spotify, amazon: URLS.amazon })).toEqual([]);
+  it("publishing needs a link for at least one service (each ride is one service's version), https only", () => {
+    expect([...ACTIVE_SERVICES]).toEqual(["spotify", "apple", "amazon"]);
+    expect(SERVICES).toContain("apple");
+    expect(missingServices({})).toEqual(["spotify", "apple", "amazon"]);
+    expect(missingServices({ amazon: "http://x" })).toEqual(["spotify", "apple", "amazon"]);
+    expect(missingServices({ apple: URLS.apple })).toEqual([]);
+    expect(linkedServices({ spotify: URLS.spotify, amazon: URLS.amazon })).toEqual(["spotify", "amazon"]);
+    expect(multiLinkNote({ apple: URLS.apple })).toBeNull();
+    expect(multiLinkNote({ spotify: URLS.spotify, amazon: URLS.amazon })).toMatch(/more than one service/);
     expect(isHttpsUrl("https://a.example/x y")).toBe(false);
   });
   it("only real published-ride ids are recognised", () => {

@@ -139,7 +139,7 @@ export default function Library() {
           })}
         </div>
         {published.length === 0 && saved.length === 0 && (
-          <div className="rounded-[18px] border-2 border-dashed border-line p-6 text-center text-[14px] text-mist">{admin === true ? "No rides yet. Build one on a computer, then publish it." : "No rides yet. New rides are coming soon."}</div>
+          <div className="rounded-[18px] border-2 border-dashed border-line p-6 text-center text-[14px] text-mist">{admin === true ? "No rides yet. Build one on a computer, then publish it." : (service ? `No rides for ${SERVICE_LABEL[service]} yet. New rides are coming soon.` : "No rides yet. New rides are coming soon.")}</div>
         )}
         {notice && <p className="pt-3 text-center text-[13px] text-ice">{notice}</p>}
         {hint && (
@@ -189,7 +189,7 @@ export default function Library() {
             </Section>
           )}
           {saved.length === 0 && published.length === 0 && (
-            <div className="rounded-[20px] border-2 border-dashed border-line p-10 text-center text-[18px] text-mist">{admin === true ? "No rides yet. Tap New ride to build one, then publish it." : "No rides yet. New rides are coming soon."}</div>
+            <div className="rounded-[20px] border-2 border-dashed border-line p-10 text-center text-[18px] text-mist">{admin === true ? "No rides yet. Tap New ride to build one, then publish it." : (service ? `No rides for ${SERVICE_LABEL[service]} yet. New rides are coming soon.` : "No rides yet. New rides are coming soon.")}</div>
           )}
           {notice && <p className="pb-3 text-[14px] text-ice">{notice}</p>}
         </div>

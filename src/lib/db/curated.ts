@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { readRide, rideDuration, type Ride } from "../engine";
 import type { Workout } from "../types";
-import { ACTIVE_SERVICES, SERVICES, SERVICE_LABEL, isHttpsUrl, missingServices, serviceOfUrl, type Service } from "../services";
+import { SERVICES, SERVICE_LABEL, isHttpsUrl, linkedServices, missingServices, serviceOfUrl, type Service } from "../services";
 import { NotFound, RuleBroken, db, must } from "./client";
 import { rowToRaw, rowToWorkout, type RideRow } from "./rides";
 
@@ -22,7 +22,7 @@ interface LinkRow { ride_id: string; service: Service; url: string }
 /** What the admin sees for one ride: its text, status and which links it has. */
 export interface CuratedSummary {
   id: string; title: string; blurb: string | null; month: string | null; status: CuratedStatus; totalSeconds: number;
-  publishedAt: string | null; updatedAt: string | null; links: Links; missing: Service[];
+  publishedAt: string | null; updatedAt: string | null; links: Links; missing: Service[]; services: Service[];
 }
 
 /** What a rider sees in the library: a published ride, shaped like any other card, with the link for their service. */
@@ -53,7 +53,7 @@ async function linkRows(ids: string[], c: Client): Promise<LinkRow[]> {
 
 const summary = (row: CuratedRow, links: Links): CuratedSummary => ({
   id: curatedId(row.id), title: row.title, blurb: row.blurb, month: row.month, status: row.status, totalSeconds: row.total_seconds ?? 0,
-  publishedAt: row.published_at ?? null, updatedAt: row.updated_at ?? null, links, missing: missingServices(links),
+  publishedAt: row.published_at ?? null, updatedAt: row.updated_at ?? null, links, missing: missingServices(links), services: linkedServices(links),
 });
 
 // ---- riders: published rides only (the database hides drafts from them) ------------------------------------------------------
@@ -166,9 +166,9 @@ export async function setLinks(id: string, links: Partial<Record<Service, string
     if (!(service in links)) continue;
     const url = (links[service] ?? "").trim();
     if (!url) {
-      // A live ride keeps a link for every switched-on service (the database only guarantees at least one).
-      if (have.has(service) && row.status === "published" && ACTIVE_SERVICES.includes(service)) {
-        throw new RuleBroken(`A live ride needs a ${SERVICE_LABEL[service]} link. Replace it with another one, or unpublish the ride first.`);
+      // A live ride keeps at least one link (the database guarantees it too).
+      if (have.has(service) && row.status === "published" && have.size <= 1) {
+        throw new RuleBroken(`A live ride needs a playlist link. Replace the ${SERVICE_LABEL[service]} link with another one, or unpublish the ride first.`);
       }
       if (have.has(service)) run(await c.from("curated_playlists").delete().eq("ride_id", uuid).eq("service", service));
       continue;

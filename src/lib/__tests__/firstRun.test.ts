@@ -23,7 +23,7 @@ describe("the steps", () => {
     for (const s of GUIDE_STEPS) { expect(s.body.length).toBeGreaterThan(20); expect(s.body.length).toBeLessThan(220); }
   });
   it("tell people to keep shuffle off, since rides are timed to the songs in order", () => {
-    expect(GUIDE_STEPS.some((s) => /shuffle off/i.test(s.tip ?? ""))).toBe(true);
+    expect(GUIDE_STEPS.some((s) => /shuffle and crossfade off/i.test(s.tip ?? ""))).toBe(true);
   });
 });
 

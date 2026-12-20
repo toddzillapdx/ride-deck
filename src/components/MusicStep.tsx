@@ -3,7 +3,7 @@ import { parseMust } from "@/lib/mustInclude";
 import { useState } from "react";
 import { fmtClock } from "@/lib/format";
 import { extractUrl, isHttpUrl, pasteLink } from "@/lib/url";
-import { ERAS, GENRES, VIBES, amazonSearchUrl, styleSummary, toPlaylistPromptV2 } from "@/lib/music";
+import { ERAS, GENRES, VIBES, amazonSearchUrl, toSongList } from "@/lib/music";
 import { TARGET_CHOICES, windowFor, type Check } from "@/lib/songFlow";
 import type { RideDraft, SongDraft } from "@/lib/builderV2";
 
@@ -27,11 +27,10 @@ export default function MusicStep(p: {
   const working = busy !== null;
   const w = windowFor(d.targetMin);
   const customTarget = !(TARGET_CHOICES as readonly number[]).includes(d.targetMin);
-  const style = styleSummary({ eras: d.eras, genres: d.genres, artistOnly: onlyArtist, seeds: d.seeds });
   const toggle = (list: string[], v: string) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
 
   const copy = async () => {
-    try { await navigator.clipboard.writeText(toPlaylistPromptV2(d.name.trim() || "RideDeck ride", d.songs, style, d.vibe)); p.onCopied(); p.onMsg("Prompt copied, and every song is now locked so the list matches the playlist you build. Unlock a song to change it.", true); }
+    try { await navigator.clipboard.writeText(toSongList(d.songs)); p.onCopied(); p.onMsg("Song list copied, and every song is now locked so the list matches the playlist you build. Unlock a song to change it.", true); }
     catch { p.onMsg("Couldn't copy automatically. Allow clipboard access and try again."); }
   };
 
@@ -125,9 +124,9 @@ export default function MusicStep(p: {
 
       {/* the playlist */}
       <div className="flex flex-none items-center gap-3">
-        <button onClick={copy} disabled={!p.canCopy} className="h-10 flex-none rounded-full border-2 border-ice px-5 text-[14px] font-medium text-ice disabled:opacity-40">Copy prompt + playlist</button>
+        <button onClick={copy} disabled={!p.canCopy} className="h-10 flex-none rounded-full border-2 border-ice px-5 text-[14px] font-medium text-ice disabled:opacity-40">Copy song list</button>
         <input value={d.playlistUrl} onChange={(e) => patch({ playlistUrl: e.target.value })} onPaste={(e) => pasteLink(e, (v) => patch({ playlistUrl: v }))} onBlur={() => patch({ playlistUrl: extractUrl(d.playlistUrl) || d.playlistUrl.trim() })}
-          placeholder="Then paste the Amazon Music playlist link here" inputMode="url" aria-label="Playlist link" className={`${inp} h-10 min-w-0 flex-1`} />
+          placeholder="Paste this version's playlist link here (Spotify, Apple Music or Amazon)" inputMode="url" aria-label="Playlist link" className={`${inp} h-10 min-w-0 flex-1`} />
         <button onClick={p.onReport} disabled={!d.songs.length} className="h-10 flex-none rounded-full border-2 border-line px-4 text-[14px] text-ink disabled:opacity-40">Paste lengths</button>
         {isHttpUrl(extractUrl(d.playlistUrl) || d.playlistUrl.trim()) && (
           <a href={extractUrl(d.playlistUrl) || d.playlistUrl.trim()} target="_blank" rel="noopener noreferrer" className="flex h-10 flex-none items-center rounded-full bg-tile px-5 text-[14px] font-medium text-ice">Open ↗</a>

@@ -5,7 +5,7 @@ import ConfirmDialog from "./ConfirmDialog";
 import { LogoMark, Wordmark } from "./Logo";
 import { fmtClock } from "@/lib/format";
 import { extractUrl, pasteLink } from "@/lib/url";
-import { ACTIVE_SERVICES, SERVICE_LABEL, linkWarning, missingServices, type Service } from "@/lib/services";
+import { ACTIVE_SERVICES, SERVICE_LABEL, linkWarning, missingServices, multiLinkNote, type Service } from "@/lib/services";
 import type { CuratedSummary } from "@/lib/db/curated";
 
 type Form = { title: string; blurb: string; month: string; links: Record<Service, string> };
@@ -93,7 +93,7 @@ export default function AdminRideEditor({ id }: { id: string }) {
               <input className={input} type="month" value={form.month} onChange={(e) => setForm({ ...form, month: e.target.value })} /></label>
 
             <div className="flex flex-col gap-3 rounded-[18px] border-2 border-line bg-tile p-4">
-              <span className={label}>Playlists, one for each service ({ACTIVE_SERVICES.map((s) => SERVICE_LABEL[s]).join(" and ")})</span>
+              <span className={label}>Playlist link for this ride (one music service)</span>
               {ACTIVE_SERVICES.map((s) => {
                 const warn = linkWarning(s, form.links[s]);
                 return (
@@ -105,7 +105,7 @@ export default function AdminRideEditor({ id }: { id: string }) {
                   </label>
                 );
               })}
-              <span className="text-[14px] font-light text-mist">{missing.length ? `Still needed to publish: ${missing.map((m) => SERVICE_LABEL[m]).join(", ")}.` : "All the links are in."}</span>
+              <span className="text-[14px] font-light text-mist">{missing.length ? "Add the playlist link for the service this ride is timed to, then publish." : multiLinkNote(form.links) ?? "Ready to publish."}</span>
             </div>
 
             {msg && <p className={`m-0 text-[14px] ${msg.ok ? "text-ice" : "text-ice"}`} role="status">{msg.ok ? "✓ " : "⚠ "}{msg.text}</p>}

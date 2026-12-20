@@ -8,7 +8,7 @@ const input = "h-14 w-full rounded-[14px] border-2 border-line bg-tile px-4 text
 
 const STEPS = [
   ["Pick a ride", "Every ride is built around a playlist and timed to its songs, so each change lands on a beat."],
-  ["Open the playlist", "It opens in your own music app, Spotify or Amazon Music. RideDeck plays no audio."],
+  ["Open the playlist", "It opens in your own music app, Spotify, Apple Music or Amazon Music. RideDeck plays no audio."],
   ["Start both together", "Press play, start the ride, and follow big cadence and effort targets with a warning before each change."],
 ];
 

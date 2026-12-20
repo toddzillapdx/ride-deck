@@ -5,7 +5,7 @@ export interface GuideStep { title: string; body: string; tip?: string; visual: 
 
 export const GUIDE_STEPS: GuideStep[] = [
   { title: "Pick a ride", body: "Every ride is built around a playlist and timed to its songs, so each change lands on a beat. Tap Start on any ride.", visual: "ride" },
-  { title: "Open the playlist", body: "On the ride screen, tap Open playlist. It opens in your music app. Don't press play yet.", tip: "Turn shuffle off, so the songs play in order.", visual: "playlist" },
+  { title: "Open the playlist", body: "On the ride screen, tap Open playlist. It opens in your music app. Don't press play yet.", tip: "Turn shuffle and crossfade off, so the songs play in order with no overlap.", visual: "playlist" },
   { title: "Start both together", body: "Come back to RideDeck. Tap Start ride and press play on the first song at the same moment.", tip: "Songs and ride stay in step, because the ride is timed to the playlist.", visual: "both" },
   { title: "Follow the screen", body: "Big targets for cadence and effort, and a warning before every change. When the last song ends, you're done.", visual: "follow" },
 ];

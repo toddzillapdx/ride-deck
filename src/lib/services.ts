@@ -5,11 +5,10 @@ export type Service = (typeof SERVICES)[number];
 export const isService = (v: unknown): v is Service => typeof v === "string" && (SERVICES as readonly string[]).includes(v);
 
 /**
- * The services switched ON: riders can choose these, and a ride needs a link for each to be published. Apple Music is built but off
- * until playlists exist on it (it needs a subscription to make them). To switch it on, add "apple" here: the picker, the editor and
- * the publish rule follow, and existing rides then show as missing an Apple link until one is added.
+ * The services switched ON: riders can choose these and a ride can be published with a link for them. Each published ride is a
+ * version for ONE service (timed to that service's real song lengths), so a ride needs at least one link, normally exactly one.
  */
-export const ACTIVE_SERVICES: readonly Service[] = ["spotify", "amazon"];
+export const ACTIVE_SERVICES: readonly Service[] = ["spotify", "apple", "amazon"];
 export const isActiveService = (v: unknown): v is Service => isService(v) && ACTIVE_SERVICES.includes(v);
 
 export const SERVICE_LABEL: Record<Service, string> = { spotify: "Spotify", apple: "Apple Music", amazon: "Amazon Music" };
@@ -47,7 +46,17 @@ export function linkWarning(service: Service, url: string): string | null {
   return found ? `This looks like a ${SERVICE_LABEL[found]} link, not ${SERVICE_LABEL[service]}.` : `This doesn't look like a ${SERVICE_LABEL[service]} link. Check it opens the right playlist.`;
 }
 
-/** The services that still need a link before a ride can be published: every switched-on service must have one. */
+/** The services a ride has a usable link for. */
+export function linkedServices(links: Partial<Record<Service, string | null | undefined>>): Service[] {
+  return ACTIVE_SERVICES.filter((s) => isHttpsUrl((links[s] ?? "").trim()));
+}
+
+/** What still blocks publishing: nothing once the ride has a link for at least one service, else every service is listed. */
 export function missingServices(links: Partial<Record<Service, string | null | undefined>>): Service[] {
-  return ACTIVE_SERVICES.filter((s) => !isHttpsUrl((links[s] ?? "").trim()));
+  return linkedServices(links).length ? [] : [...ACTIVE_SERVICES];
+}
+
+/** Why a ride with more than one link may be a mistake (it is timed to one service's lengths), or null. */
+export function multiLinkNote(links: Partial<Record<Service, string | null | undefined>>): string | null {
+  return linkedServices(links).length > 1 ? "This ride has links for more than one service. Time it to one service's song lengths and give each service its own version." : null;
 }
