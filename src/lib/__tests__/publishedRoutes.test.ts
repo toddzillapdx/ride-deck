@@ -276,3 +276,15 @@ describe("links and services", () => {
     for (const bad of ["pub-123", "pub-", "preset-hiit-20", UUID_LIVE, `${LIVE}x`]) expect(isCuratedId(bad)).toBe(false);
   });
 });
+
+import { serviceLabelOfUrl } from "../services";
+describe("serviceLabelOfUrl", () => {
+  it("names the service a saved ride's link belongs to", () => {
+    expect(serviceLabelOfUrl(URLS.spotify)).toBe("Spotify");
+    expect(serviceLabelOfUrl(URLS.apple)).toBe("Apple Music");
+    expect(serviceLabelOfUrl(URLS.amazon)).toBe("Amazon Music");
+    expect(serviceLabelOfUrl("https://example.com/p")).toBe("Other service");
+    expect(serviceLabelOfUrl("")).toBeNull();
+    expect(serviceLabelOfUrl(undefined)).toBeNull();
+  });
+});

@@ -12,7 +12,7 @@ interface Row { title: string; artist: string; durationSec?: number }
 export default function ReportDialog({ songs, onApply, onLengths, onClose }: {
   songs: Row[]; onApply: (text: string) => string | null; onLengths: (pairs: [number, number][]) => string | null; onClose: () => void;
 }) {
-  const [vals, setVals] = useState<string[]>(() => songs.map(() => ""));
+  const [vals, setVals] = useState<string[]>(() => songs.map((s) => (s.durationSec ? fmtClock(s.durationSec) : "")));
   const [text, setText] = useState("");
   const [reply, setReply] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -29,7 +29,8 @@ export default function ReportDialog({ songs, onApply, onLengths, onClose }: {
   const apply = () => {
     if (bad.some(Boolean)) { setErr("Some lengths aren't readable. Use minutes and seconds, like 3:26."); return; }
     const pairs: [number, number][] = [];
-    vals.forEach((v, i) => { const s = parseLengthInput(v); if (s !== null) pairs.push([i, s]); });
+    vals.forEach((v, i) => { const s = parseLengthInput(v); if (s !== null && s !== songs[i].durationSec) pairs.push([i, s]); });
+    if (!pairs.length) { onClose(); return; } // nothing differs from the lengths already in the ride
     setErr(onLengths(pairs));
   };
   const btn = "h-11 rounded-full px-6 text-[14px] font-medium disabled:opacity-40";
@@ -46,14 +47,13 @@ export default function ReportDialog({ songs, onApply, onLengths, onClose }: {
           </>
         ) : (
           <>
-            <span className="text-[14px] font-light text-mist">Type each song&apos;s length as your music service shows it, like 3:26. Leave a song blank to keep its current length. You can paste a column of lengths into the first box.</span>
+            <span className="text-[14px] font-light text-mist">The boxes start with the lengths we already have, which are usually right. Check them against your music service and change only the ones that differ, like 3:26. You can paste a column of lengths into the first box.</span>
             <div className="flex min-h-0 flex-col gap-1 overflow-y-auto pr-1" aria-label="Song lengths">
               {songs.map((s, i) => (
                 <label key={i} className="flex items-center gap-3 rounded-[10px] bg-tile px-3 py-1">
                   <span className="w-5 flex-none text-center text-[14px] text-mist">{i + 1}</span>
                   <span className="min-w-0 flex-1 truncate text-[14px] text-ink">{s.title} <span className="text-mist">· {s.artist}</span></span>
-                  <span className="flex-none text-[14px] text-mist">{s.durationSec ? fmtClock(s.durationSec) : "?"}</span>
-                  <input value={vals[i]} onChange={(e) => set(i, e.target.value)} onPaste={(e) => { if (spread(i, e.clipboardData.getData("text"))) e.preventDefault(); }}
+                                    <input value={vals[i]} onChange={(e) => set(i, e.target.value)} onPaste={(e) => { if (spread(i, e.clipboardData.getData("text"))) e.preventDefault(); }}
                     inputMode="decimal" placeholder="m:ss" aria-label={`Length of ${s.title}`} autoFocus={i === 0}
                     className={`h-9 w-[84px] flex-none rounded-[8px] border-2 bg-ground px-2 text-center text-[14px] text-ink outline-none focus:border-ice ${bad[i] ? "border-ice" : "border-line"}`} />
                 </label>

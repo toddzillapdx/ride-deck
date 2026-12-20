@@ -5,7 +5,7 @@ import ConfirmDialog from "./ConfirmDialog";
 import { LogoMark, Wordmark } from "./Logo";
 import { fmtClock } from "@/lib/format";
 import { extractUrl, pasteLink } from "@/lib/url";
-import { ACTIVE_SERVICES, SERVICE_LABEL, linkWarning, missingServices, multiLinkNote, type Service } from "@/lib/services";
+import { ACTIVE_SERVICES, SERVICE_LABEL, linkWarning, linkedServices, missingServices, multiLinkNote, serviceOfUrl, type Service } from "@/lib/services";
 import type { CuratedSummary } from "@/lib/db/curated";
 
 type Form = { title: string; blurb: string; month: string; links: Record<Service, string> };
@@ -20,6 +20,7 @@ export default function AdminRideEditor({ id }: { id: string }) {
   const [form, setForm] = useState<Form | null>(null);
   const [msg, setMsg] = useState<{ text: string; ok: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [picked, setPicked] = useState<Service | null>(null);
   const [ask, setAsk] = useState<"delete" | "unpublish" | null>(null);
 
   useEffect(() => {
@@ -68,7 +69,15 @@ export default function AdminRideEditor({ id }: { id: string }) {
     } catch (e) { setMsg({ text: (e as Error).message, ok: false }); setAsk(null); setBusy(false); }
   }
 
-  const setLink = (s: Service, v: string) => setForm((f) => (f ? { ...f, links: { ...f.links, [s]: v } } : f));
+  /** The one service this ride is for: the one picked, else the one it already has a link for, else Spotify. */
+  const svc: Service = picked ?? (form ? linkedServices(form.links)[0] : undefined) ?? "spotify";
+  /** Sets the one link. A link that is clearly another service's switches the service. A draft keeps only this one link. */
+  const setLink = (v: string, to: Service = svc) => {
+    const found = v.trim() ? serviceOfUrl(extractUrl(v) || v.trim()) : null;
+    const target = found && ACTIVE_SERVICES.includes(found) && !live ? found : to;
+    setPicked(target);
+    setForm((f) => (f ? { ...f, links: live ? { ...f.links, [target]: v } : { spotify: "", apple: "", amazon: "", [target]: v } } : f));
+  };
 
   return (
     <PhoneShell>
@@ -94,17 +103,18 @@ export default function AdminRideEditor({ id }: { id: string }) {
 
             <div className="flex flex-col gap-3 rounded-[18px] border-2 border-line bg-tile p-4">
               <span className={label}>Playlist link for this ride (one music service)</span>
-              {ACTIVE_SERVICES.map((s) => {
-                const warn = linkWarning(s, form.links[s]);
-                return (
-                  <label key={s} className="flex flex-col gap-1">
-                    <span className="text-[14px] font-normal text-ink">{SERVICE_LABEL[s]} {form.links[s].trim() && !warn ? <span className="text-ice">✓</span> : null}</span>
-                    <input className={input} inputMode="url" placeholder={`Paste the ${SERVICE_LABEL[s]} playlist link`} value={form.links[s]}
-                      onChange={(e) => setLink(s, e.target.value)} onPaste={(e) => pasteLink(e, (v) => setLink(s, v))} onBlur={() => setLink(s, extractUrl(form.links[s]) || form.links[s].trim())} />
-                    {warn && <span className="text-[14px] text-ice">{warn}</span>}
-                  </label>
-                );
-              })}
+              <label className="flex flex-col gap-1">
+                <span className="text-[14px] font-normal text-ink">Music service</span>
+                <select className={input} value={svc} disabled={live} onChange={(e) => setLink(form.links[svc], e.target.value as Service)} aria-label="Music service for this ride">
+                  {ACTIVE_SERVICES.map((s) => <option key={s} value={s}>{SERVICE_LABEL[s]}</option>)}
+                </select>
+              </label>
+              <label className="flex flex-col gap-1">
+                <span className="text-[14px] font-normal text-ink">{SERVICE_LABEL[svc]} playlist link {form.links[svc].trim() && !linkWarning(svc, form.links[svc]) ? <span className="text-ice">✓</span> : null}</span>
+                <input className={input} inputMode="url" placeholder={`Paste the ${SERVICE_LABEL[svc]} playlist link`} value={form.links[svc]}
+                  onChange={(e) => setLink(e.target.value)} onPaste={(e) => pasteLink(e, (v) => setLink(v))} onBlur={() => setLink(extractUrl(form.links[svc]) || form.links[svc].trim())} />
+                {linkWarning(svc, form.links[svc]) && <span className="text-[14px] text-ice">{linkWarning(svc, form.links[svc])}</span>}
+              </label>
               <span className="text-[14px] font-light text-mist">{missing.length ? "Add the playlist link for the service this ride is timed to, then publish." : multiLinkNote(form.links) ?? "Ready to publish."}</span>
             </div>
 

@@ -60,3 +60,11 @@ export function missingServices(links: Partial<Record<Service, string | null | u
 export function multiLinkNote(links: Partial<Record<Service, string | null | undefined>>): string | null {
   return linkedServices(links).length > 1 ? "This ride has links for more than one service. Time it to one service's song lengths and give each service its own version." : null;
 }
+
+/** The music service a playlist link belongs to, as a label for the admin ("Spotify"), or null when there is no recognisable link. */
+export function serviceLabelOfUrl(url: string | null | undefined): string | null {
+  const u = (url ?? "").trim();
+  if (!u) return null;
+  const s = serviceOfUrl(u);
+  return s ? SERVICE_LABEL[s] : "Other service";
+}

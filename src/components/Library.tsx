@@ -10,7 +10,7 @@ import ServicePicker from "./ServicePicker";
 import FirstRunGuide, { GuideAuto } from "./FirstRunGuide";
 import { isCuratedId } from "@/lib/curatedIds";
 import { trackEvent } from "@/lib/events";
-import { SERVICE_LABEL, type Service } from "@/lib/services";
+import { SERVICE_LABEL, serviceLabelOfUrl, type Service } from "@/lib/services";
 import type { PublishedRide } from "@/lib/db/curated";
 import { useLayout } from "@/lib/useLayout";
 import { totalSeconds } from "@/lib/presets";
@@ -128,7 +128,7 @@ export default function Library() {
                 <div className="flex min-w-0 flex-1 flex-col gap-1">
                   <span className="truncate text-[16px] font-normal">{w.name}</span>
                   <span className="text-[13px] font-light leading-snug text-mist">
-                    My draft · {fmtClock(totalSeconds(w))} · {w.segments.length} segment{w.segments.length === 1 ? "" : "s"}{climbs ? ` · ${climbs} climb${climbs > 1 ? "s" : ""}` : ""}{sprints ? ` · ${sprints} sprint${sprints > 1 ? "s" : ""}` : ""}
+                    My draft · {fmtClock(totalSeconds(w))} · {w.segments.length} segment{w.segments.length === 1 ? "" : "s"}{climbs ? ` · ${climbs} climb${climbs > 1 ? "s" : ""}` : ""}{sprints ? ` · ${sprints} sprint${sprints > 1 ? "s" : ""}` : ""} · <span className="text-ice">{serviceLabelOfUrl(w.playlistUrl) ?? "No playlist link yet"}</span>
                   </span>
                   <div className="flex items-center gap-4">
                     <a href={`/builder/${w.id}`} className="flex h-[32px] items-center text-[14px] text-ice underline underline-offset-4">Details</a>
@@ -221,7 +221,7 @@ function Card({ w, admin, onExport, onDelete }: { w: Workout; admin: boolean; on
       <div className="flex min-w-0 flex-1 flex-col gap-[6px]">
         <span className="truncate text-[20px] font-normal">{w.name}</span>
         <span className="truncate text-[14px] font-light text-mist">
-          {fmtClock(totalSeconds(w))} · {w.segments.length} segment{w.segments.length === 1 ? "" : "s"}{climbs ? ` · ${climbs} climb${climbs > 1 ? "s" : ""}` : ""}{sprints ? ` · ${sprints} sprint${sprints > 1 ? "s" : ""}` : ""}
+          {fmtClock(totalSeconds(w))} · {w.segments.length} segment{w.segments.length === 1 ? "" : "s"}{climbs ? ` · ${climbs} climb${climbs > 1 ? "s" : ""}` : ""}{sprints ? ` · ${sprints} sprint${sprints > 1 ? "s" : ""}` : ""} · <span className="text-ice">{serviceLabelOfUrl(w.playlistUrl) ?? "No playlist link yet"}</span>
         </span>
         <span className="flex gap-4 text-[13px] font-normal text-mist">
           <a href={`/builder/${w.id}`} className="underline underline-offset-4">Details</a>
