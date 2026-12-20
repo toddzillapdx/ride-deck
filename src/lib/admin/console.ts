@@ -79,7 +79,11 @@ export function suggestEmail(email: string): string | null {
 
 // ---- the invitation email -----------------------------------------------------------------------------------------------
 
-export const siteUrl = () => (process.env.NEXT_PUBLIC_SITE_URL || "https://ridedeck.app").replace(/\/+$/, "");
+/** The address invitation links point at: this deployment on a preview (so a test invite opens the preview, not production), else the real site. */
+export const siteUrl = () => {
+  const preview = process.env.VERCEL_ENV === "preview" && process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "";
+  return (preview || process.env.NEXT_PUBLIC_SITE_URL || "https://ridedeck.app").replace(/\/+$/, "");
+};
 
 export interface InviteMessage { subject: string; text: string; html: string }
 
