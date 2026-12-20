@@ -203,10 +203,10 @@ export default function AdminConsole() {
 function RideSelect({ rides, value, onChange }: { rides: ConsoleRide[]; value: string; onChange: (v: string) => void }) {
   if (!rides.length) return null;
   return (
-    <label className="flex flex-col gap-1 text-[14px] font-light text-mist">Send them to a ride in the invitation (optional)
+    <label className="flex flex-col gap-1 text-[14px] font-light text-mist">Send them to a ride in the invitation (optional). They get the version for their music service.
       <select value={value} onChange={(e) => onChange(e.target.value)} aria-label="Ride for the invitation" className={`${field} h-[44px] text-[14px]`}>
         <option value="">No ride, just the app</option>
-        {rides.map((r) => <option key={r.id} value={r.id}>{r.title}</option>)}
+        {rides.map((r) => <option key={r.id} value={r.id}>{r.title}{r.services.length ? ` (${r.services.map((s) => SERVICE_LABEL[s]).join(", ")})` : ""}</option>)}
       </select>
     </label>
   );

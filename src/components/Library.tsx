@@ -53,6 +53,11 @@ export default function Library() {
     }
   }, []);
   useEffect(() => { refresh(); }, [refresh]);
+  // Sent back from a ride link whose ride has no version on this rider's music service yet.
+  useEffect(() => {
+    const name = new URLSearchParams(window.location.search).get("noride");
+    if (name && service) setNotice(`"${name}" isn't on ${SERVICE_LABEL[service]} yet. Here are the rides that are.`);
+  }, [service]);
 
   const layout = useLayout();
   const admin = useAdmin();

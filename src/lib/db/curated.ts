@@ -8,6 +8,7 @@ import { rowToRaw, rowToWorkout, type RideRow } from "./rides";
 type Client = SupabaseClient;
 
 import { curatedId, curatedUuid, isCuratedId } from "../curatedIds";
+import { familyKey, familyTitle } from "../rideFamily";
 export { CURATED_PREFIX, curatedId, curatedUuid, isCuratedId } from "../curatedIds";
 
 export type CuratedStatus = "draft" | "published";
@@ -93,6 +94,25 @@ export async function getCuratedRaw(id: string, service: Service | null, c: Clie
 export async function getCuratedWorkout(id: string, service: Service | null, c: Client = db(), draftOk = false): Promise<Workout> {
   const { row, links } = await findCurated(id, c, draftOk);
   return rowToWorkout(asRideRow(row, service ? links[service] : undefined));
+}
+
+/**
+ * An invitation names one ride, but the same ride is published once per music service. For a rider on `service`, this is the id of
+ * the version they can use: the ride itself if it has a link for their service, else a published ride with the same title (ignoring
+ * the minutes) that does, else null. A ride that is not published is left as it is.
+ */
+export async function resolveForService(id: string, service: Service, c: Client = db()): Promise<{ id: string | null; title: string }> {
+  const uuid = curatedUuid(id);
+  const row = run(await c.from("curated_rides").select("id, title, status").eq("id", uuid).maybeSingle()) as { id: string; title: string; status: string } | null;
+  if (!row || row.status !== "published") return { id, title: row?.title ?? "" };
+  const own = linksOf(await linkRows([uuid], c), uuid);
+  if (own[service]) return { id, title: familyTitle(row.title) };
+  const key = familyKey(row.title);
+  const pubs = ((run(await c.from("curated_rides").select("id, title").eq("status", "published").order("published_at", { ascending: false })) ?? []) as { id: string; title: string }[]).filter((r) => r.id !== uuid && familyKey(r.title) === key);
+  if (!pubs.length) return { id: null, title: familyTitle(row.title) };
+  const links = await linkRows(pubs.map((r) => r.id), c);
+  const hit = pubs.find((r) => linksOf(links, r.id)[service]);
+  return { id: hit ? curatedId(hit.id) : null, title: familyTitle(row.title) };
 }
 
 // ---- the admin: everything, drafts included ------------------------------------------------------------------------------------

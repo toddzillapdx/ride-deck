@@ -16,9 +16,14 @@ export default function RideLoader({ id }: { id: string }) {
       // library asks, then brings them back here), so the ride opens with its playlist button.
       if (isCuratedId(id)) {
         try {
-          const res = await fetch("/api/curated", { cache: "no-store" });
+          const res = await fetch(`/api/curated?ride=${encodeURIComponent(id)}`, { cache: "no-store" });
           const b = await res.json().catch(() => null);
           if (res.ok && b && !b.service) { window.location.replace(`/?ride=${encodeURIComponent(id)}`); return; }
+          // The same ride is published once per music service: open the version for this rider's service, or say there isn't one yet.
+          if (res.ok && b?.resolved) {
+            if (b.resolved.id === null) { window.location.replace(`/?noride=${encodeURIComponent(b.resolved.title || "That ride")}`); return; }
+            if (b.resolved.id !== id) { window.location.replace(`/ride/${b.resolved.id}`); return; }
+          }
         } catch { /* if this check fails, just open the ride */ }
       }
       return loadRide(id).then((r) => { setRide(r); trackEvent(id, "opened"); }).catch((e: Error) => setError(e.message));

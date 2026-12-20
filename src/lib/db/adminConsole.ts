@@ -2,6 +2,7 @@
 // because it has to see every person's account, which a signed-in client is not allowed to.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { isPlausibleEmail, normalizeEmail } from "../auth/email";
+import { familyKey, familyTitle } from "../rideFamily";
 import { countsOf, inviteMailto, inviteMessage, isRequestService, suggestEmail, type ConsoleData, type ConsoleInvite, type ConsoleLogEntry, type ConsoleRequest, type ConsoleRide, type ConsoleRider, type InviteRide, type RequestStatus } from "../admin/console";
 import { curatedId, isCuratedId } from "../curatedIds";
 import { emailConfigured, sendEmail, type SendResult } from "../email/resend";
@@ -40,7 +41,19 @@ export async function loadConsole(me: { email: string | null; userId: string | n
     email: String(r.email), note: str(r.note), status: (str(r.status) ?? "new") as RequestStatus, createdAt: str(r.created_at) ?? "", suggestion: suggestEmail(String(r.email)),
     service: isRequestService(r.service) ? r.service : null, favoriteSong: str(r.favorite_song),
   }));
-  const rides_: ConsoleRide[] = ((must(liveRows) ?? []) as Row[]).map((r) => ({ id: curatedId(String(r.id)), title: String(r.title) }));
+  const liveList = (must(liveRows) ?? []) as Row[];
+  const linkRows = liveList.length ? ((must(await c.from("curated_playlists").select("ride_id, service").in("ride_id", liveList.map((r) => String(r.id)))) ?? []) as Row[]) : [];
+  // The same ride published once per music service shows as one entry; its services are the union of its versions.
+  const rides_: ConsoleRide[] = [];
+  const seen = new Map<string, ConsoleRide>();
+  for (const r of liveList) {
+    const services = linkRows.filter((l) => String(l.ride_id) === String(r.id)).map((l) => String(l.service)).filter((s): s is "spotify" | "apple" | "amazon" => s === "spotify" || s === "apple" || s === "amazon");
+    const key = familyKey(String(r.title));
+    const have = seen.get(key);
+    if (have) { for (const s of services) if (!have.services.includes(s)) have.services.push(s); continue; }
+    const entry: ConsoleRide = { id: curatedId(String(r.id)), title: familyTitle(String(r.title)), services };
+    seen.set(key, entry); rides_.push(entry);
+  }
   const inviteList = (must(invRows) ?? []) as Row[];
   const adminEmails = new Set(((must(adminRows) ?? []) as Row[]).map((r) => String(r.email).toLowerCase()));
   const accountEmails = new Set(users.map((u) => (u.email ?? "").toLowerCase()));
@@ -131,7 +144,7 @@ async function liveRide(c: Client, rideId: string | undefined): Promise<InviteRi
   if (!rideId) return null;
   const row = must(await c.from("curated_rides").select("id, title, status").eq("id", rideId.slice(4)).maybeSingle()) as Row | null;
   if (!row || row.status !== "published") throw new RuleBroken("That ride is not live, so it can't go in an invitation.");
-  return { id: rideId, title: String(row.title) };
+  return { id: rideId, title: familyTitle(String(row.title)) };
 }
 
 async function invitation(to: string, send: Sender, ride: InviteRide | null = null): Promise<NonNullable<ActionResult["email"]>> {

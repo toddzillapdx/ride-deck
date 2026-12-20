@@ -288,3 +288,29 @@ describe("serviceLabelOfUrl", () => {
     expect(serviceLabelOfUrl(undefined)).toBeNull();
   });
 });
+
+import { familyKey, familyTitle } from "../rideFamily";
+import { resolveForService } from "../db/curated";
+describe("one ride, one version per music service", () => {
+  it("titles that differ only in the trailing minutes are the same ride", () => {
+    expect(familyTitle("Pearl Jam: RideDeck 30 ride - 31 min")).toBe("Pearl Jam: RideDeck 30 ride");
+    expect(familyKey("Pearl Jam: RideDeck 30 ride - 31 min")).toBe(familyKey("pearl jam: RideDeck 30 ride - 32 min"));
+    expect(familyKey("Coldplay: RideDeck 30 ride - 31 min")).not.toBe(familyKey("Pearl Jam: RideDeck 30 ride - 31 min"));
+    expect(familyTitle("No minutes here")).toBe("No minutes here");
+  });
+  it("a rider is sent to the version of the invited ride for their own service, or told there is none", async () => {
+    const A = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", B = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", C = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
+    st.fake = new FakeDb();
+    st.fake.seed("curated_rides", [
+      { id: A, title: "Pearl Jam: RideDeck 30 ride - 31 min", ride: storedRide, total_seconds: 600, status: "published", published_at: "2027-01-03T00:00:00Z" },
+      { id: B, title: "Pearl Jam: RideDeck 30 ride - 32 min", ride: storedRide, total_seconds: 600, status: "published", published_at: "2027-01-02T00:00:00Z" },
+      { id: C, title: "Coldplay: RideDeck 30 ride - 31 min", ride: storedRide, total_seconds: 600, status: "published", published_at: "2027-01-01T00:00:00Z" },
+    ]);
+    st.fake.seed("curated_playlists", [{ ride_id: A, service: "spotify", url: URLS.spotify }, { ride_id: B, service: "apple", url: URLS.apple }, { ride_id: C, service: "apple", url: URLS.apple }]);
+    const c = st.fake.asClient();
+    expect(await resolveForService(`pub-${A}`, "spotify", c)).toEqual({ id: `pub-${A}`, title: "Pearl Jam: RideDeck 30 ride" });
+    expect((await resolveForService(`pub-${A}`, "apple", c)).id).toBe(`pub-${B}`);
+    expect((await resolveForService(`pub-${A}`, "amazon", c)).id).toBeNull();
+    expect((await resolveForService(`pub-${C}`, "spotify", c)).id).toBeNull(); // Coldplay is not matched by the Pearl Jam rides
+  });
+});

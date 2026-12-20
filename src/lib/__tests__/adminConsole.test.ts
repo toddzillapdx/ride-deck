@@ -111,7 +111,7 @@ describe("inviting someone to a ride", () => {
     st.fake.table("invite_requests").find((r) => r.email === "new1@example.com")!.service = "amazon";
     st.fake.table("invite_requests").find((r) => r.email === "new1@example.com")!.favorite_song = "Toto - Africa";
     const b = await (await consoleGet()).json();
-    expect(b.rides).toEqual([{ id: `pub-${LIVE}`, title: "Life During Wartime - 20 min" }]);
+    expect(b.rides).toEqual([{ id: `pub-${LIVE}`, title: "Life During Wartime", services: [] }]);
     expect(b.requests.find((r: { email: string }) => r.email === "new1@example.com")).toMatchObject({ service: "amazon", favoriteSong: "Toto - Africa" });
   });
   it("approving with a ride emails a link that signs them in and opens that ride", async () => {
@@ -119,7 +119,7 @@ describe("inviting someone to a ride", () => {
     const out = await (await res).json();
     expect(out.email.sent).toBe(true);
     const sent = JSON.parse(fetchMock.mock.calls[0][1].body);
-    expect(sent.text).toContain("Life During Wartime - 20 min");
+    expect(sent.text).toContain("Life During Wartime");
     expect(sent.text).toContain(`/login?next=${encodeURIComponent(`/ride/pub-${LIVE}`)}`);
   });
   it("a ride that is not live is refused, and nobody is approved", async () => {
