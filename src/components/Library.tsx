@@ -27,7 +27,7 @@ function exportJson(w: Workout): string {
 
 export default function Library() {
   const [saved, setSaved] = useState<Workout[]>([]);
-  const [published, setPublished] = useState<PublishedRide[]>([]);
+  const [allPublished, setPublished] = useState<PublishedRide[]>([]);
   const [service, setService] = useState<Service | null>(null);
   const [changing, setChanging] = useState(false);
   const [status, setStatus] = useState<"loading" | "ok" | "off" | "error">("loading");
@@ -56,6 +56,8 @@ export default function Library() {
 
   const layout = useLayout();
   const admin = useAdmin();
+  /** Until a rider picks a music service, no rides are listed (the list depends on the service, so they would vanish). */
+  const published = service || admin === true ? allPublished : [];
   const layoutPhone = layout?.phone;
 
   // Deleting: your own (admin) rides are removed from the database. Published rides are managed under Admin.
@@ -139,7 +141,7 @@ export default function Library() {
           })}
         </div>
         {published.length === 0 && saved.length === 0 && (
-          <div className="rounded-[18px] border-2 border-dashed border-line p-6 text-center text-[14px] text-mist">{admin === true ? "No rides yet. Build one on a computer, then publish it." : (service ? `No rides for ${SERVICE_LABEL[service]} yet. New rides are coming soon.` : "No rides yet. New rides are coming soon.")}</div>
+          <div className="rounded-[18px] border-2 border-dashed border-line p-6 text-center text-[14px] text-mist">{admin === true ? "No rides yet. Build one on a computer, then publish it." : (service ? `No rides for ${SERVICE_LABEL[service]} yet. New rides are coming soon.` : "Choose your music service above to see the rides.")}</div>
         )}
         {notice && <p className="pt-3 text-center text-[13px] text-ice">{notice}</p>}
         {hint && (
@@ -189,7 +191,7 @@ export default function Library() {
             </Section>
           )}
           {saved.length === 0 && published.length === 0 && (
-            <div className="rounded-[20px] border-2 border-dashed border-line p-10 text-center text-[18px] text-mist">{admin === true ? "No rides yet. Tap New ride to build one, then publish it." : (service ? `No rides for ${SERVICE_LABEL[service]} yet. New rides are coming soon.` : "No rides yet. New rides are coming soon.")}</div>
+            <div className="rounded-[20px] border-2 border-dashed border-line p-10 text-center text-[18px] text-mist">{admin === true ? "No rides yet. Tap New ride to build one, then publish it." : (service ? `No rides for ${SERVICE_LABEL[service]} yet. New rides are coming soon.` : "Choose your music service above to see the rides.")}</div>
           )}
           {notice && <p className="pb-3 text-[14px] text-ice">{notice}</p>}
         </div>
