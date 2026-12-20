@@ -72,12 +72,13 @@ export default function Welcome() {
           ) : (
             <form className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); void submit(); }}>
               <span className="text-[17px]">Request a beta invite</span>
-              <input className={input} type="email" inputMode="email" autoComplete="email" autoCapitalize="none" spellCheck={false} placeholder="you@example.com" aria-label="Your email" value={email} onChange={(e) => setEmail(e.target.value)} />
-              <span className="text-[15px] text-mist">Which music service do you use?</span>
+              <input className={input} type="email" inputMode="email" autoComplete="email" autoCapitalize="none" spellCheck={false} placeholder="Email (required)" aria-required="true" aria-label="Your email" value={email} onChange={(e) => setEmail(e.target.value)} />
+              <span className="text-[15px] text-mist">Which music service do you use? <span className="text-ice">(required)</span></span>
               <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Music service">
                 {SERVICES.map(([v, l]) => <button key={v} type="button" role="radio" aria-checked={service === v} onClick={() => setService(v)} className={`${chip(service === v)} min-w-[44%]`}>{l}</button>)}
               </div>
-              <input className={input} maxLength={150} placeholder="One song you love to ride to (Artist - Song)" aria-label="A song you love to ride to" value={song} onChange={(e) => setSong(e.target.value)} />
+              <span className="text-[15px] text-mist">A song you love to ride to <span className="text-ice">(required)</span></span>
+              <input className={input} maxLength={150} placeholder="Song you love to ride to, Artist - Song (required)" aria-required="true" required aria-label="A song you love to ride to" value={song} onChange={(e) => setSong(e.target.value)} />
               <textarea className={`${input} h-24 py-3 text-[16px]`} maxLength={300} placeholder="How do you ride? (optional)" aria-label="How do you ride" value={note} onChange={(e) => setNote(e.target.value)} />
               <input tabIndex={-1} autoComplete="off" aria-hidden="true" name="website" value={trap} onChange={(e) => setTrap(e.target.value)} style={{ position: "absolute", left: "-9999px", height: 0, width: 0, opacity: 0 }} />
               <button type="submit" disabled={state === "sending" || !email.trim()} className="h-12 rounded-full bg-ice text-[16px] font-medium text-ground disabled:opacity-40">{state === "sending" ? "Sending…" : "Send request"}</button>
