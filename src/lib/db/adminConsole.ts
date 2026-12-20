@@ -40,7 +40,12 @@ export async function loadConsole(me: { email: string | null; userId: string | n
     email: String(r.email), note: str(r.note), status: (str(r.status) ?? "new") as RequestStatus, createdAt: str(r.created_at) ?? "", suggestion: suggestEmail(String(r.email)),
     service: isRequestService(r.service) ? r.service : null, favoriteSong: str(r.favorite_song),
   }));
-  const rides_: ConsoleRide[] = ((must(liveRows) ?? []) as Row[]).map((r) => ({ id: curatedId(String(r.id)), title: String(r.title) }));
+  const liveList = (must(liveRows) ?? []) as Row[];
+  const linkRows = liveList.length ? ((must(await c.from("curated_playlists").select("ride_id, service").in("ride_id", liveList.map((r) => String(r.id)))) ?? []) as Row[]) : [];
+  const rides_: ConsoleRide[] = liveList.map((r) => ({
+    id: curatedId(String(r.id)), title: String(r.title),
+    services: linkRows.filter((l) => String(l.ride_id) === String(r.id)).map((l) => String(l.service)).filter((s): s is "spotify" | "apple" | "amazon" => s === "spotify" || s === "apple" || s === "amazon"),
+  }));
   const inviteList = (must(invRows) ?? []) as Row[];
   const adminEmails = new Set(((must(adminRows) ?? []) as Row[]).map((r) => String(r.email).toLowerCase()));
   const accountEmails = new Set(users.map((u) => (u.email ?? "").toLowerCase()));

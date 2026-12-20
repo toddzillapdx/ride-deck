@@ -13,7 +13,7 @@ export const MAX_SONG = 150;
 
 export interface ConsoleRequest { email: string; note: string | null; status: RequestStatus; createdAt: string; suggestion: string | null; service: RequestService | null; favoriteSong: string | null }
 /** A live ride the admin can send someone to in their invitation. */
-export interface ConsoleRide { id: string; title: string }
+export interface ConsoleRide { id: string; title: string; /** The music services this ride has a playlist link for (normally one). */ services: ("spotify" | "apple" | "amazon")[] }
 /** On the invite list but no account yet (they have not signed in). */
 export interface ConsoleInvite { email: string; note: string | null; createdAt: string; suggestion: string | null }
 export interface ConsoleRider {

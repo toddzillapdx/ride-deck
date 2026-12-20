@@ -134,7 +134,7 @@ export default function AdminConsole() {
                   )}
                   {r.note && <span className="text-[14px] font-light text-ice">“{r.note}”</span>}
                   <span className="text-[14px] font-light text-mist">Asked {ago(r.createdAt)}</span>
-                  <RideSelect rides={data.rides} value={pick[r.email] ?? ""} onChange={(v) => setPick({ ...pick, [r.email]: v })} />
+                  <RideSelect rides={data.rides} service={r.service} value={pick[r.email] ?? ""} onChange={(v) => setPick({ ...pick, [r.email]: v })} />
                   <div className="flex gap-2">
                     <button disabled={busy !== null} className={solid} onClick={() => act(`a-${r.email}`, { action: "approve_request", email: r.email, notify, rideId: rideOf(r.email) })}>{busy === `a-${r.email}` ? "Working…" : "Approve"}</button>
                     <button disabled={busy !== null} className={ghost} onClick={() => act(`d-${r.email}`, { action: "decline_request", email: r.email })}>Decline</button>
@@ -200,13 +200,18 @@ export default function AdminConsole() {
 }
 
 /** "Send them to a ride" in the invitation. Only live rides are listed; the server checks again. */
-function RideSelect({ rides, value, onChange }: { rides: ConsoleRide[]; value: string; onChange: (v: string) => void }) {
+function RideSelect({ rides, value, onChange, service }: { rides: ConsoleRide[]; value: string; onChange: (v: string) => void; service?: string | null }) {
   if (!rides.length) return null;
+  const tag = (r: ConsoleRide) => (r.services.length ? r.services.map((s) => SERVICE_LABEL[s]).join(" + ") : "no playlist");
+  // Rides on the person's own service come first, so the right one is at the top of the list.
+  const first = service ? rides.filter((r) => (r.services as string[]).includes(service)) : [];
+  const rest = rides.filter((r) => !first.includes(r));
   return (
     <label className="flex flex-col gap-1 text-[14px] font-light text-mist">Send them to a ride in the invitation (optional)
       <select value={value} onChange={(e) => onChange(e.target.value)} aria-label="Ride for the invitation" className={`${field} h-[44px] text-[14px]`}>
         <option value="">No ride, just the app</option>
-        {rides.map((r) => <option key={r.id} value={r.id}>{r.title}</option>)}
+        {first.length > 0 && <optgroup label={`On ${SERVICE_LABEL[service as keyof typeof SERVICE_LABEL]}`}>{first.map((r) => <option key={r.id} value={r.id}>{r.title} · {tag(r)}</option>)}</optgroup>}
+        {(first.length ? [{ label: "Other services", list: rest }] : [{ label: "", list: rest }]).map((g) => g.list.length === 0 ? null : g.label ? <optgroup key={g.label} label={g.label}>{g.list.map((r) => <option key={r.id} value={r.id}>{r.title} · {tag(r)}</option>)}</optgroup> : g.list.map((r) => <option key={r.id} value={r.id}>{r.title} · {tag(r)}</option>))}
       </select>
     </label>
   );

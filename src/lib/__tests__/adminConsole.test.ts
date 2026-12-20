@@ -110,8 +110,9 @@ describe("inviting someone to a ride", () => {
   it("the console lists the live rides only, and each request's service and song", async () => {
     st.fake.table("invite_requests").find((r) => r.email === "new1@example.com")!.service = "amazon";
     st.fake.table("invite_requests").find((r) => r.email === "new1@example.com")!.favorite_song = "Toto - Africa";
+    st.fake.seed("curated_playlists", [{ ride_id: LIVE, service: "apple", url: "https://music.apple.com/us/playlist/a" }]);
     const b = await (await consoleGet()).json();
-    expect(b.rides).toEqual([{ id: `pub-${LIVE}`, title: "Life During Wartime - 20 min" }]);
+    expect(b.rides).toEqual([{ id: `pub-${LIVE}`, title: "Life During Wartime - 20 min", services: ["apple"] }]);
     expect(b.requests.find((r: { email: string }) => r.email === "new1@example.com")).toMatchObject({ service: "amazon", favoriteSong: "Toto - Africa" });
   });
   it("approving with a ride emails a link that signs them in and opens that ride", async () => {
