@@ -82,6 +82,14 @@ export function parseLengthReport(text: string, songs: ReportSong[]): ReportResu
   return { matches: [...found.values()].sort((a, b) => a.index - b.index), unmatched };
 }
 
+/** One typed length: "3:26", "3.26", "3 26" or "3m26s", as seconds; null when it isn't a plausible song length. */
+export function parseLengthInput(raw: string): number | null {
+  const m = raw.trim().match(/^(\d{1,2})\s*(?:[:.,\s]|m)\s*([0-5]\d)\s*s?$/i);
+  if (!m) return null;
+  const sec = Number(m[1]) * 60 + Number(m[2]);
+  return sec >= 20 && sec <= 1800 ? sec : null;
+}
+
 /** Lengths that really change something, to the second. */
 export const changed = (m: ReportMatch, currentSec: number | undefined) => currentSec === undefined || Math.abs(currentSec - m.durationSec) >= 1;
 

@@ -220,11 +220,16 @@ export default function Builder({ initial, tab: firstTab = "music", heard = [], 
   };
   /** Apply the lengths from the playlist agent's reply. Returns an error to show in the dialog, or null when done. */
   const applyReport = (text: string): string | null => {
+    const r = parseLengthReport(text, ref.current.songs);
+    if (!r.matches.length) return "Couldn't find any song lengths I could match to this ride's songs.";
+    return applyMatches(r.matches.map((m) => [m.index, m.durationSec] as [number, number]), r.unmatched);
+  };
+  /** Sets the given [song index, seconds] lengths and re-fits the ride. */
+  const applyMatches = (pairs: [number, number][], unmatched: string[] = []): string | null => {
     const cur = ref.current;
-    const r = parseLengthReport(text, cur.songs);
-    if (!r.matches.length) return "Couldn't find any song lengths I could match to this ride's songs. Paste the agent's full reply, with lines like \"Artist - Title: 3:46\".";
+    const r = { matches: pairs, unmatched };
     const changes: string[] = [];
-    const byIdx = new Map(r.matches.map((m) => [m.index, m.durationSec]));
+    const byIdx = new Map(r.matches);
     commit({
       ...cur,
       songs: cur.songs.map((x, j) => {
@@ -335,7 +340,7 @@ export default function Builder({ initial, tab: firstTab = "music", heard = [], 
           )}
         </div>
 
-        {reporting && <ReportDialog onApply={applyReport} onClose={() => setReporting(false)} />}
+        {reporting && <ReportDialog songs={d.songs} onApply={applyReport} onLengths={(pairs) => applyMatches(pairs)} onClose={() => setReporting(false)} />}
         {picking !== null && d.songs[picking] && (
           <VersionPicker song={d.songs[picking]} onPick={(c) => setLength(picking, c.durationSec, c)} onType={(sec) => setLength(picking, sec)} onClose={() => setPicking(null)} />
         )}

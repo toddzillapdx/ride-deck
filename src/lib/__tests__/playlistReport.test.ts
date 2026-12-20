@@ -38,3 +38,12 @@ describe("parseLengthReport", () => {
     expect(r.matches).toEqual([]); // 'Jump' is only half of "Jump Around": too weak to apply a length
   });
 });
+
+import { parseLengthInput } from "../playlistReport";
+describe("parseLengthInput", () => {
+  it("reads 3:26, 3.26, 3 26 and 3m26s; refuses nonsense", () => {
+    for (const v of ["3:26", "3.26", "3 26", "3m26s", " 3:26 "]) expect(parseLengthInput(v)).toBe(206);
+    expect(parseLengthInput("9.06")).toBe(546);
+    for (const v of ["", "abc", "3:75", "0:05", "99:00", "326"]) expect(parseLengthInput(v)).toBeNull();
+  });
+});
