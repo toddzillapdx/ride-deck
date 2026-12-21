@@ -484,3 +484,19 @@ export function setLengths(d: RideDraft, pairs: [number, number][]): { draft: Ri
   });
   return { draft: { ...d, songs }, changes };
 }
+
+/**
+ * Move the song at `from` to place `to`. Each middle song keeps the segment it had (its own edits come with it). The warm-up and
+ * cool-down places, and any song that was moved out of one, get a fresh segment from its intensity, since those two are special.
+ * The new order is also the arrangement order from now on (`pos`), so a later "Fix length" does not undo it.
+ */
+export function moveSong(d: RideDraft, from: number, to: number): RideDraft {
+  const n = d.songs.length;
+  if (from === to || from < 0 || to < 0 || from >= n || to >= n) return d;
+  const order = d.songs.map((_, i) => i);
+  order.splice(to, 0, order.splice(from, 1)[0]); // order[i] = the old index of the song now at i
+  const songs = order.map((o, i) => ({ ...d.songs[o], pos: i }));
+  const fresh = suggestSegments(songs.map((x) => x.intensity)).map(segmentFor);
+  const segments = order.map((o, i) => (i === 0 || i === n - 1 || o === 0 || o === n - 1 || !d.segments[o] ? { ...fresh[i], key: d.segments[i]?.key ?? fresh[i].key } : d.segments[o]));
+  return normalizeEnds({ ...d, songs, segments });
+}

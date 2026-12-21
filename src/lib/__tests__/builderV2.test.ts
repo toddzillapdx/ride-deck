@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { TEMPLATES, applyFit, assignSongs, deleteSeg, draftTotals, emptyDraft, fromRide, mergeSongs, moveSeg, setLengths, newFlat, newSeg, toRide } from "../builderV2";
+import { suggestAll, TEMPLATES, applyFit, assignSongs, deleteSeg, draftTotals, emptyDraft, fromRide, mergeSongs, moveSeg, moveSong, setLengths, newFlat, newSeg, toRide } from "../builderV2";
 import { PRESETS_V2 } from "../presetsV2";
 import { parseTracklist, readRide, rideDuration } from "../engine";
 
@@ -118,5 +118,36 @@ describe("setting real lengths on a finished playlist", () => {
     const { draft, changes } = setLengths(d, [[0, 200]]);
     expect(changes).toEqual([]);
     expect(draft.songs).toEqual(d.songs);
+  });
+});
+
+describe("moving a song", () => {
+  const mk = (title: string, sec: number, intensity: number) => ({ key: title, title, artist: "A", durationSec: sec, intensity, status: "ok" as const });
+  const base = () => {
+    const d = { ...emptyDraft(), name: "t", targetMin: 30, songs: [mk("One", 200, 3), mk("Two", 230, 5), mk("Three", 240, 8), mk("Four", 250, 7), mk("Five", 260, 2)].map((x, i) => ({ ...x, pos: i })) };
+    return suggestAll(d);
+  };
+  it("moves the song and its segment, and re-numbers the arrangement order", () => {
+    const d = base();
+    const hill = d.segments[3]; // Four's segment
+    const moved = moveSong(d, 3, 1);
+    expect(moved.songs.map((x) => x.title)).toEqual(["One", "Four", "Two", "Three", "Five"]);
+    expect(moved.songs.map((x) => x.pos)).toEqual([0, 1, 2, 3, 4]);
+    expect(moved.segments[1]).toEqual({ ...hill, songCount: "1" });
+    expect(moved.segments).toHaveLength(5);
+  });
+  it("the first and last places stay the warm-up and cool-down, with fresh segments for songs moved out of them", () => {
+    const d = base();
+    const moved = moveSong(d, 4, 2); // the cool-down song moves to the middle
+    expect(moved.songs.map((x) => x.title)).toEqual(["One", "Two", "Five", "Three", "Four"]);
+    expect(moved.segments[0]).toMatchObject({ type: "flat", role: "warmup" });
+    expect(moved.segments[4]).toMatchObject({ type: "flat", role: "cooldown" });
+    expect(moved.segments[2]).not.toMatchObject({ role: "cooldown" });
+  });
+  it("ignores impossible moves", () => {
+    const d = base();
+    expect(moveSong(d, 2, 2)).toBe(d);
+    expect(moveSong(d, -1, 2)).toBe(d);
+    expect(moveSong(d, 1, 9)).toBe(d);
   });
 });

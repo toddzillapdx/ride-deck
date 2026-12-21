@@ -15,7 +15,7 @@ const inp = "h-9 rounded-[12px] border-2 border-line bg-tile px-3 text-[14px] te
 export default function MusicStep(p: {
   d: RideDraft; patch: (x: Partial<RideDraft>) => void; onTarget: (m: number) => void; check: Check;
   busy: string | null; swapping: number | null; bench: number;
-  onPlan: () => void; onFix: () => void; onAdd: () => void; onSwap: (i: number) => void; onRemove: (i: number) => void; onLock: (i: number) => void; onFix1: (i: number) => void;
+  onPlan: () => void; onFix: () => void; onAdd: () => void; onSwap: (i: number) => void; onRemove: (i: number) => void; onMove: (i: number, to: number) => void; onLock: (i: number) => void; onFix1: (i: number) => void;
   onCopied: () => void; onReport: () => void; onAddBack: (key: string) => void; onUndo?: () => void;
   needPass: boolean; pass: string; onPass: (v: string) => void; quota?: { text: string; out: boolean } | null; onMsg: (text: string, ok?: boolean) => void; canCopy: boolean;
 }) {
@@ -116,7 +116,7 @@ export default function MusicStep(p: {
           <div className="grid gap-x-4 gap-y-1" style={{ gridAutoFlow: "column", gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${rows}, ${rowH}px)` }}>
             {d.songs.map((s, i) => (
               <SongRow key={s.key} s={s} i={i} total={n} h={rowH} busy={working || p.swapping !== null} swapping={p.swapping === i}
-                onSwap={() => p.onSwap(i)} onRemove={() => p.onRemove(i)} onLock={() => p.onLock(i)} onFix={() => p.onFix1(i)} />
+                onSwap={() => p.onSwap(i)} onRemove={() => p.onRemove(i)} onMove={(to) => p.onMove(i, to)} onLock={() => p.onLock(i)} onFix={() => p.onFix1(i)} />
             ))}
           </div>
         )}
@@ -136,8 +136,8 @@ export default function MusicStep(p: {
   );
 }
 
-function SongRow({ s, i, total, h, busy, swapping, onSwap, onRemove, onLock, onFix }: {
-  s: SongDraft; i: number; total: number; h: number; busy: boolean; swapping: boolean; onSwap: () => void; onRemove: () => void; onLock: () => void; onFix: () => void;
+function SongRow({ s, i, total, h, busy, swapping, onSwap, onRemove, onMove, onLock, onFix }: {
+  s: SongDraft; i: number; total: number; h: number; busy: boolean; swapping: boolean; onSwap: () => void; onRemove: () => void; onMove: (to: number) => void; onLock: () => void; onFix: () => void;
 }) {
   const role = i === 0 ? "WARM-UP" : i === total - 1 ? "COOL-DOWN" : "";
   const bad = s.status === "doubtful" || s.status === "missing" || (s.durationSec === undefined && s.status !== "pending");
@@ -156,6 +156,8 @@ function SongRow({ s, i, total, h, busy, swapping, onSwap, onRemove, onLock, onF
         {s.status === "pending" ? "…" : s.durationSec ? `${bad ? "? " : ""}${fmtClock(s.durationSec)}${src}` : "type it"}
       </button>
       <a href={amazonSearchUrl(s)} target="_blank" rel="noreferrer" className="flex-none text-[14px] text-mist underline underline-offset-4">Amazon</a>
+      <button aria-label="Move this song up" title="Move up" onClick={() => onMove(i - 1)} disabled={busy || i === 0} className={`${btn} border-line text-ink`} style={{ width: ic, height: ic }}>↑</button>
+      <button aria-label="Move this song down" title="Move down" onClick={() => onMove(i + 1)} disabled={busy || i === total - 1} className={`${btn} border-line text-ink`} style={{ width: ic, height: ic }}>↓</button>
       <button aria-label={s.locked ? "Unlock song" : "Lock song"} title="Lock: keep this song when fixing the length" onClick={onLock} className={`${btn} ${s.locked ? "border-ice bg-ice text-ground" : "border-line text-ink"}`} style={{ width: ic, height: ic }}>{s.locked ? "●" : "○"}</button>
       <button aria-label="Swap this song" title="Swap this song" onClick={onSwap} disabled={busy || s.locked} className={`${btn} border-line text-ink`} style={{ width: ic, height: ic }}>⇄</button>
       <button aria-label="Remove this song" title={s.locked ? "Unlock the song to remove it" : "Remove this song"} onClick={onRemove} disabled={busy || total <= 3 || s.locked} className={`${btn} border-line text-ink`} style={{ width: ic, height: ic }}>✕</button>

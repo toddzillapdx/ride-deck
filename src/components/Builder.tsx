@@ -8,7 +8,7 @@ import ReportDialog from "./ReportDialog";
 import { parseLengthReport } from "@/lib/playlistReport";
 import { fmtClock } from "@/lib/format";
 import {
-  addBack, aligned, arrangeDraft, fitDraft, lockAll, insertSong, newSong, removeSong, replaceSong, setLengths, setPlanned, toRide,
+  addBack, aligned, arrangeDraft, fitDraft, lockAll, insertSong, moveSong, newSong, removeSong, replaceSong, setLengths, setPlanned, toRide,
   type RideDraft, type SongCandidate,
 } from "@/lib/builderV2";
 import { rideDuration } from "@/lib/engine";
@@ -172,6 +172,7 @@ export default function Builder({ initial, tab: firstTab = "music", heard = [], 
     } catch (e) { fail(e); return false; } finally { setSwapping(null); }
   }
 
+  const moveAt = (i: number, to: number) => { commit(moveSong(ref.current, i, to)); setMsg(null); };
   const removeAt = (i: number) => { const s = ref.current.songs[i]; if (s) tried.current.add(s.title); commit(removeSong(ref.current, i)); };
 
   /** Arrange from real lengths first (free). Only if that cannot do it, ask the planner for the missing kind of song. */
@@ -304,7 +305,7 @@ export default function Builder({ initial, tab: firstTab = "music", heard = [], 
             <MusicStep
               d={d} patch={patch} onTarget={setTarget} check={check} busy={busy} swapping={swapping} bench={d.bench.length} canCopy={d.songs.length > 0 && d.songs.every((s) => s.durationSec !== undefined)}
               needPass={needPass} pass={pass} onPass={(v) => { setPass(v); passcode.set(v); }} quota={quota}
-              onPlan={planAll} onFix={fixLength} onAdd={() => addSong()} onSwap={(i) => swapAt(i)} onRemove={removeAt} onLock={toggleLock} onFix1={(i) => setPicking(i)} onCopied={copied} onAddBack={putBack} onUndo={undo ? undoFix : undefined} onMsg={(text, ok) => setMsg({ text, ok })} onReport={() => setReporting(true)}
+              onPlan={planAll} onFix={fixLength} onAdd={() => addSong()} onSwap={(i) => swapAt(i)} onRemove={removeAt} onMove={moveAt} onLock={toggleLock} onFix1={(i) => setPicking(i)} onCopied={copied} onAddBack={putBack} onUndo={undo ? undoFix : undefined} onMsg={(text, ok) => setMsg({ text, ok })} onReport={() => setReporting(true)}
             />
           ) : (
             <PlanStep d={d} setD={commit} fitted={fitted} check={check} />
