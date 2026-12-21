@@ -466,3 +466,21 @@ export function arrangeDraft(d: RideDraft): { draft: RideDraft; arranged: Arrang
   if (!same) next = suggestAll(next);
   return { draft: next, arranged: { ...arranged, bench } };
 }
+
+/**
+ * Set real song lengths (from the music service) on the songs at the given [index, seconds] places, and change nothing else: no
+ * reordering, nothing moved to the bench. A playlist has already been built in this order, so the order is not ours to change.
+ * Returns what changed, as the song and its old length (undefined when it had none).
+ */
+export function setLengths(d: RideDraft, pairs: [number, number][]): { draft: RideDraft; changes: { song: SongDraft; from?: number; to: number }[] } {
+  const byIdx = new Map(pairs);
+  const changes: { song: SongDraft; from?: number; to: number }[] = [];
+  const songs = d.songs.map((x, j) => {
+    const sec = byIdx.get(j);
+    if (sec === undefined) return x;
+    if (x.durationSec !== undefined && Math.abs(x.durationSec - sec) < 1 && x.status === "ok") return x;
+    if (x.durationSec === undefined || Math.abs(x.durationSec - sec) >= 1) changes.push({ song: x, from: x.durationSec, to: sec });
+    return { ...x, durationSec: sec, durationSource: "typed" as const, status: "ok" as const, note: undefined, candidates: undefined };
+  });
+  return { draft: { ...d, songs }, changes };
+}

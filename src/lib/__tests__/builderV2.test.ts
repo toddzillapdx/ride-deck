@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { TEMPLATES, applyFit, assignSongs, deleteSeg, draftTotals, emptyDraft, fromRide, mergeSongs, moveSeg, newFlat, newSeg, toRide } from "../builderV2";
+import { TEMPLATES, applyFit, assignSongs, deleteSeg, draftTotals, emptyDraft, fromRide, mergeSongs, moveSeg, setLengths, newFlat, newSeg, toRide } from "../builderV2";
 import { PRESETS_V2 } from "../presetsV2";
 import { parseTracklist, readRide, rideDuration } from "../engine";
 
@@ -102,3 +102,21 @@ describe("fit explains a shortage", () => {
 });
 
 
+
+describe("setting real lengths on a finished playlist", () => {
+  const mk = (title: string, sec: number, intensity: number) => ({ key: title, title, artist: "A", durationSec: sec, intensity, status: "ok" as const, locked: true });
+  it("keeps the song order even when the first song no longer fits the warm-up window", () => {
+    const d = { ...emptyDraft(), name: "t", targetMin: 30, songs: [mk("One", 200, 3), mk("Two", 230, 6), mk("Three", 240, 8), mk("Four", 260, 2)] };
+    const { draft, changes } = setLengths(d, [[0, 221], [2, 245]]); // One is now 3:41, a different song than the warm-up rule would pick
+    expect(draft.songs.map((x) => x.title)).toEqual(["One", "Two", "Three", "Four"]);
+    expect(draft.songs.map((x) => x.durationSec)).toEqual([221, 230, 245, 260]);
+    expect(changes.map((c) => [c.song.title, c.from, c.to])).toEqual([["One", 200, 221], ["Three", 240, 245]]);
+    expect(draft.bench).toEqual(d.bench);
+  });
+  it("leaves songs without a typed length alone and reports no change for equal lengths", () => {
+    const d = { ...emptyDraft(), songs: [mk("One", 200, 3), mk("Two", 230, 6)] };
+    const { draft, changes } = setLengths(d, [[0, 200]]);
+    expect(changes).toEqual([]);
+    expect(draft.songs).toEqual(d.songs);
+  });
+});

@@ -8,7 +8,7 @@ import ReportDialog from "./ReportDialog";
 import { parseLengthReport } from "@/lib/playlistReport";
 import { fmtClock } from "@/lib/format";
 import {
-  addBack, aligned, arrangeDraft, fitDraft, lockAll, insertSong, newSong, removeSong, replaceSong, setPlanned, toRide,
+  addBack, aligned, arrangeDraft, fitDraft, lockAll, insertSong, newSong, removeSong, replaceSong, setLengths, setPlanned, toRide,
   type RideDraft, type SongCandidate,
 } from "@/lib/builderV2";
 import { rideDuration } from "@/lib/engine";
@@ -224,27 +224,22 @@ export default function Builder({ initial, tab: firstTab = "music", heard = [], 
     if (!r.matches.length) return "Couldn't find any song lengths I could match to this ride's songs.";
     return applyMatches(r.matches.map((m) => [m.index, m.durationSec] as [number, number]), r.unmatched);
   };
-  /** Sets the given [song index, seconds] lengths and re-fits the ride. */
+  /**
+   * Sets the given [song index, seconds] lengths. The song order is kept exactly: the playlist was built in this order, so nothing is
+   * reshuffled or held back here. If the new lengths break a rule (warm-up too long, ride off target), it says so and the admin decides.
+   */
   const applyMatches = (pairs: [number, number][], unmatched: string[] = []): string | null => {
-    const cur = ref.current;
-    const r = { matches: pairs, unmatched };
-    const changes: string[] = [];
-    const byIdx = new Map(r.matches);
-    commit({
-      ...cur,
-      songs: cur.songs.map((x, j) => {
-        const sec = byIdx.get(j);
-        if (sec === undefined) return x;
-        if (x.durationSec !== undefined && Math.abs(x.durationSec - sec) < 1 && x.status === "ok") return x;
-        if (x.durationSec === undefined || Math.abs(x.durationSec - sec) >= 1) changes.push(x.durationSec === undefined ? `${x.title} ${fmtClock(sec)}` : `${x.title} ${fmtClock(x.durationSec)} → ${fmtClock(sec)}`);
-        void rememberApi({ artist: x.artist, title: x.title, durationSec: sec });
-        return { ...x, durationSec: sec, durationSource: "typed" as const, status: "ok" as const, note: undefined, candidates: undefined };
-      }),
-    });
-    const a = arrangeNow();
-    const parts = [changes.length ? `Updated ${changes.length}: ${changes.join("; ")}.` : "All lengths already match the playlist.", ...(r.unmatched.length ? [`Couldn't match: ${r.unmatched.join("; ")}.`] : [])];
-    if (a && a.bench && a.bench.length) parts.push(`${a.bench.length} song(s) are now on the bench.`);
-    setMsg({ text: parts.join(" "), ok: !r.unmatched.length });
+    const { draft, changes } = setLengths(ref.current, pairs);
+    commit(draft);
+    for (const c of changes) void rememberApi({ artist: c.song.artist, title: c.song.title, durationSec: c.to });
+    const check = checkSongs(draft.songs.map((x) => ({ title: x.title, durationSec: x.durationSec })), draft.targetMin);
+    const note = (c: (typeof changes)[number]) => (c.from === undefined ? `${c.song.title} ${fmtClock(c.to)}` : `${c.song.title} ${fmtClock(c.from)} → ${fmtClock(c.to)}`);
+    const parts = [changes.length ? `Updated ${changes.length}: ${changes.map(note).join("; ")}. The song order is unchanged.` : "All lengths already match the playlist.", ...(unmatched.length ? [`Couldn't match: ${unmatched.join("; ")}.`] : [])];
+    const warns = check.issues.filter((i) => i.kind !== "missing").map((i) => i.message);
+    if (check.state === "short") warns.push(`The ride is now ${fmtClock(check.rideSec ?? 0)}, ${fmtClock(check.deltaSec)} short of ${draft.targetMin} min.`);
+    if (check.state === "long") warns.push(`The ride is now ${fmtClock(check.rideSec ?? 0)}, ${fmtClock(-check.deltaSec)} over the ${draft.targetMin} min window.`);
+    if (warns.length) parts.push(`Heads up: ${warns.join(" ")}`);
+    setMsg({ text: parts.join(" "), ok: !unmatched.length && !warns.length });
     setReporting(false);
     return null;
   };
