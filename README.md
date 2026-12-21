@@ -87,7 +87,7 @@ One Supabase project, two schemas. Production reads and writes `public`; Vercel 
 
 RideDeck stored its data in Airtable until 2026-11-11, when it moved to Supabase (rides, history, song cache and settings were copied over with their ids intact, so old history rows keep their `rec...` ids). The Airtable base is kept as a read-only archive and nothing reads it any more. The one-time import scripts are in git history (last present at commit `e3f03f8`: `scripts/import-airtable.ts`, `scripts/verify-import.ts`).
 
-`scripts/backup.ts` dumps the four tables to a timestamped JSON file in `/backup/` (gitignored, since it holds your rides): `npx tsx scripts/backup.ts --schema public` with `SUPABASE_URL` and `SUPABASE_SECRET_KEY` in `.env.local`. The Supabase free tier has no automatic backups and pauses a project after a week with no activity, so run a backup now and then and ride at least weekly.
+`scripts/backup.ts` dumps every table to a timestamped JSON file in `/backup/` (gitignored, since it holds your rides): `npx tsx scripts/backup.ts --schema public` with `SUPABASE_URL` and `SUPABASE_SECRET_KEY` in `.env.local`. The Supabase free tier has no automatic backups and pauses a project after a week with no activity, so run a backup now and then and ride at least weekly.
 
 ### Accounts (in progress)
 
